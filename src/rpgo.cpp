@@ -41,11 +41,12 @@ std::ostream& operator<<(std::ostream& os, const RpgoConfig& config) {
   if (config.use_pcm) {
     os << config.pcm_config << "\n";
   }
-  const auto use_gnc = config.solver_config.use_gnc;
-  os << "Use GNC: " << use_gnc << "\n";
-  if (use_gnc) {
+
+  os << "Use GNC: " << config.solver_config.use_gnc << "\n";
+  if (config.solver_config.use_gnc) {
     os << config.solver_config.gnc_params << "\n";
   }
+
   os << "loss_type: " << config.loss_type << "\n";
   os << "loss_threshold_c: " << config.loss_threshold_c << "\n";
   return os;

@@ -4,7 +4,6 @@
 #include <gtsam/nonlinear/GaussNewtonOptimizer.h>
 #include <gtsam/nonlinear/LevenbergMarquardtParams.h>
 
-#include <cmath>
 #include <stdexcept>
 
 #include "kimera_rpgo/solver/solver.h"
@@ -20,11 +19,8 @@ template <typename Params>
 void configure(Params& params,
                const OptimizerConfig& config,
                const OptimizerContext& context) {
-  if (!std::isfinite(config.relative_error_tol) || config.relative_error_tol < 0 ||
-      !std::isfinite(config.absolute_error_tol) || config.absolute_error_tol < 0 ||
-      !std::isfinite(config.error_tol) || config.error_tol < 0 ||
-      context.verbosity < 0 || context.verbosity > 5) {
-    throw std::invalid_argument("Invalid optimizer tolerances or verbosity");
+  if (context.verbosity < 0 || context.verbosity > 5) {
+    throw std::invalid_argument("Optimizer verbosity must be between 0 and 5");
   }
 
   params.maxIterations = config.max_iterations;
@@ -38,6 +34,8 @@ void configure(Params& params,
 
 inline gtsam::GaussNewtonParams makeParams(const GaussNewtonConfig& config,
                                            const OptimizerContext& context) {
+  config.optimizer.validate();
+
   gtsam::GaussNewtonParams params;
   configure(params, config.optimizer, context);
   return params;
@@ -46,18 +44,7 @@ inline gtsam::GaussNewtonParams makeParams(const GaussNewtonConfig& config,
 inline gtsam::LevenbergMarquardtParams makeParams(
     const LevenbergMarquardtConfig& config,
     const OptimizerContext& context) {
-  if (!std::isfinite(config.lambda_initial) || config.lambda_initial <= 0 ||
-      !std::isfinite(config.lambda_factor) || config.lambda_factor <= 1 ||
-      !std::isfinite(config.lambda_lower_bound) || config.lambda_lower_bound < 0 ||
-      !std::isfinite(config.lambda_upper_bound) ||
-      config.lambda_upper_bound < config.lambda_initial ||
-      config.lambda_lower_bound > config.lambda_initial ||
-      !std::isfinite(config.min_model_fidelity) || config.min_model_fidelity < 0 ||
-      !std::isfinite(config.min_diagonal) || config.min_diagonal <= 0 ||
-      !std::isfinite(config.max_diagonal) ||
-      config.max_diagonal < config.min_diagonal) {
-    throw std::invalid_argument("Invalid Levenberg-Marquardt configuration");
-  }
+  config.validate();
 
   gtsam::LevenbergMarquardtParams params;
   configure(params, config.optimizer, context);
@@ -75,9 +62,7 @@ inline gtsam::LevenbergMarquardtParams makeParams(
 
 inline gtsam::DoglegParams makeParams(const DoglegConfig& config,
                                       const OptimizerContext& context) {
-  if (!std::isfinite(config.delta_initial) || config.delta_initial <= 0) {
-    throw std::invalid_argument("Dogleg radius must be positive");
-  }
+  config.validate();
 
   gtsam::DoglegParams params;
   configure(params, config.optimizer, context);
@@ -87,6 +72,8 @@ inline gtsam::DoglegParams makeParams(const DoglegConfig& config,
 
 inline gtsam::NonlinearOptimizerParams makeParams(const GradientConfig& config,
                                                   const OptimizerContext& context) {
+  config.optimizer.validate();
+
   gtsam::NonlinearOptimizerParams params;
   configure(params, config.optimizer, context);
   return params;

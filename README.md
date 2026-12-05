@@ -37,14 +37,17 @@ config.solver_config.gnc_params.inlier_probability = 0.7;
 kimera_rpgo::Rpgo optimizer(config);
 ```
 
-Use `gauss_newton`, `dogleg`, or `gradient` for the other settings and select the
-algorithm through `least_squares_option` or `RpgoConfig::solver_type`.
+Select GN, LM, or Dogleg with `solver_config.least_squares_option` and configure
+`gauss_newton`, `levenberg_marquardt`, or `dogleg`, respectively. For conjugate
+gradient, set `RpgoConfig::solver_type` to `RpgoConfig::SolverType::GRADIENT` and
+configure `solver_config.gradient`.
 
 Namespace-level `LeastSquaresOption` and `GradientOption` aliases provide
 shorter enum names; the original nested names remain available.
 
-GNC supports GN and LM with TLS or GM losses. The `GRADIENT` enum value is
-unsupported; the implemented gradient solver is conjugate gradient.
+GNC supports GN and LM with TLS or GM losses; it cannot be combined with the
+gradient solver. `GradientOption::GRADIENT` is unsupported; use the default
+`GradientOption::CONJUGATE`.
 
 This replaces `optimizer_params`, GTSAM parameter aliases, and the
 `set*Params*` methods. Assign values directly in C++ and Python. GNC is enabled

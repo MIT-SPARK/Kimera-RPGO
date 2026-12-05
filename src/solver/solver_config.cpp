@@ -1,8 +1,38 @@
 #include "kimera_rpgo/solver/solver_config.h"
 
+#include <cmath>
 #include <ostream>
+#include <stdexcept>
 
 namespace kimera_rpgo {
+
+void OptimizerConfig::validate() const {
+  if (!std::isfinite(relative_error_tol) || relative_error_tol < 0 ||
+      !std::isfinite(absolute_error_tol) || absolute_error_tol < 0 ||
+      !std::isfinite(error_tol) || error_tol < 0) {
+    throw std::invalid_argument("Invalid optimizer tolerances");
+  }
+}
+
+void LevenbergMarquardtConfig::validate() const {
+  optimizer.validate();
+  if (!std::isfinite(lambda_initial) || lambda_initial <= 0 ||
+      !std::isfinite(lambda_factor) || lambda_factor <= 1 ||
+      !std::isfinite(lambda_lower_bound) || lambda_lower_bound < 0 ||
+      !std::isfinite(lambda_upper_bound) || lambda_upper_bound < lambda_initial ||
+      lambda_lower_bound > lambda_initial || !std::isfinite(min_model_fidelity) ||
+      min_model_fidelity < 0 || !std::isfinite(min_diagonal) || min_diagonal <= 0 ||
+      !std::isfinite(max_diagonal) || max_diagonal < min_diagonal) {
+    throw std::invalid_argument("Invalid Levenberg-Marquardt configuration");
+  }
+}
+
+void DoglegConfig::validate() const {
+  optimizer.validate();
+  if (!std::isfinite(delta_initial) || delta_initial <= 0) {
+    throw std::invalid_argument("Dogleg radius must be positive");
+  }
+}
 
 std::ostream& operator<<(std::ostream& os, LeastSquaresOption option) {
   switch (option) {

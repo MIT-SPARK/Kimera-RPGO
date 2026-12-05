@@ -12,6 +12,8 @@ struct OptimizerConfig {
   double relative_error_tol = 1e-5;
   double absolute_error_tol = 1e-5;
   double error_tol = 0.0;
+
+  void validate() const;
 };
 
 struct GaussNewtonConfig {
@@ -29,11 +31,15 @@ struct LevenbergMarquardtConfig {
   bool use_fixed_lambda_factor = true;
   double min_diagonal = 1e-6;
   double max_diagonal = 1e32;
+
+  void validate() const;
 };
 
 struct DoglegConfig {
   OptimizerConfig optimizer;
   double delta_initial = 1.0;
+
+  void validate() const;
 };
 
 struct GradientConfig {

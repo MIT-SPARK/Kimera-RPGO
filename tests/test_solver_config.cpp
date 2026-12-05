@@ -106,6 +106,14 @@ TEST(SolverConfiguration, RejectsUnsupportedGncLoss) {
   EXPECT_THROW(optimizer.run(), std::invalid_argument);
 }
 
+TEST(SolverConfiguration, RejectsInvalidOptimizerTolerance) {
+  RpgoConfig config;
+  config.solver_config.levenberg_marquardt.optimizer.relative_error_tol = -1;
+  Rpgo optimizer(config, false);
+  addPose(optimizer);
+  EXPECT_THROW(optimizer.run(), std::invalid_argument);
+}
+
 TEST(SolverConfiguration, RejectsInvalidLevenbergMarquardtDamping) {
   RpgoConfig config;
   config.solver_config.levenberg_marquardt.lambda_factor = 0;

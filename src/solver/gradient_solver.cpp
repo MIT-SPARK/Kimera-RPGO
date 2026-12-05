@@ -18,8 +18,8 @@ GradientSolver::~GradientSolver() = default;
 gtsam::Values GradientSolver::optimize(const NonlinearFactorGraph& factors,
                                        const Values& initial,
                                        std::vector<double>& weights) {
-  const auto params =
-      detail::makeParams(config_.gradient, config_.verbosity, iter_callback_);
+  const detail::OptimizerContext context{config_.verbosity, iter_callback_};
+  const auto params = detail::makeParams(config_.gradient, context);
   switch (config_.gradient_option) {
     case GradientOption::GRADIENT:
       throw std::logic_error("Not yet exposed by GTSAM");

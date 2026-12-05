@@ -25,25 +25,23 @@ LeastSquaresSolver::~LeastSquaresSolver() = default;
 gtsam::Values LeastSquaresSolver::optimize(const NonlinearFactorGraph& graph,
                                            const Values& init,
                                            std::vector<double>& weights) {
+  const detail::OptimizerContext context{config_.verbosity, iter_callback_};
   std::unique_ptr<NonlinearOptimizer> optimizer;
   switch (config_.least_squares_option) {
     case LeastSquaresOption::GN: {
-      const auto params =
-          detail::makeParams(config_.gauss_newton, config_.verbosity, iter_callback_);
+      const auto params = detail::makeParams(config_.gauss_newton, context);
       optimizer = std::make_unique<GaussNewtonOptimizer>(graph, init, params);
       break;
     }
 
     case LeastSquaresOption::LM: {
-      const auto params = detail::makeParams(
-          config_.levenberg_marquardt, config_.verbosity, iter_callback_);
+      const auto params = detail::makeParams(config_.levenberg_marquardt, context);
       optimizer = std::make_unique<LevenbergMarquardtOptimizer>(graph, init, params);
       break;
     }
 
     case LeastSquaresOption::DOGLEG: {
-      const auto params =
-          detail::makeParams(config_.dogleg, config_.verbosity, iter_callback_);
+      const auto params = detail::makeParams(config_.dogleg, context);
       optimizer = std::make_unique<DoglegOptimizer>(graph, init, params);
       break;
     }

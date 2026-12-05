@@ -1,7 +1,11 @@
+@PACKAGE_INIT@
+
 get_filename_component(kimera_rpgo_CMAKE_DIR "${CMAKE_CURRENT_LIST_FILE}" PATH)
 include(CMakeFindDependencyMacro)
 
-find_dependency(nlohmann_json REQUIRED)
+if(NOT @BUILD_SHARED_LIBS@)
+  find_dependency(nlohmann_json REQUIRED)
+endif()
 find_dependency(GTSAM REQUIRED)
 
 if(NOT TARGET kimera_rpgo::kimera_rpgo)
@@ -9,4 +13,3 @@ if(NOT TARGET kimera_rpgo::kimera_rpgo)
 endif()
 
 set(kimera_rpgo_LIBRARIES kimera_rpgo::kimera_rpgo)
-set(kimera_rpgo_FOUND_CATKIN_PROJECT TRUE)

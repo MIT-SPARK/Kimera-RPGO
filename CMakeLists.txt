@@ -1,13 +1,5 @@
-cmake_minimum_required (VERSION 3.16)
+cmake_minimum_required (VERSION 3.18)
 project(kimera_rpgo VERSION 2.0.0)
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
-if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  add_compile_options(-Wall -Wextra)
-endif()
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   # from: https://www.kitware.com//cmake-and-the-default-build-type/
@@ -17,18 +9,31 @@ endif()
 
 # Options
 option(BUILD_SHARED_LIBS "Build shared libs" ON)
-option(CMAKE_INTERPROCEDURAL_OPTIMIZATION "Enable interprocedural optimization" ON)
-option(KIMERA_RPGO_BUILD_PYTHON_BINDINGS "Build Python bindings" ON)
+option(CMAKE_INTERPROCEDURAL_OPTIMIZATION "Enable interprocedural optimization" OFF)
+option(KIMERA_RPGO_BUILD_PYTHON_BINDINGS "Build Python bindings" OFF)
+
+if(CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+  include(CheckIPOSupported)
+  check_ipo_supported(RESULT rpgo_ipo_supported OUTPUT rpgo_ipo_error LANGUAGES CXX)
+  if(NOT rpgo_ipo_supported)
+    message(FATAL_ERROR "IPO requested but unavailable: ${rpgo_ipo_error}")
+  endif()
+endif()
 
 find_package(GTSAM REQUIRED)
 find_package(nlohmann_json REQUIRED)
 
 add_library(${PROJECT_NAME})
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)
+set_target_properties(${PROJECT_NAME} PROPERTIES CXX_EXTENSIONS OFF)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
+endif()
 target_include_directories(${PROJECT_NAME}
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
          $<INSTALL_INTERFACE:include>
 )
-target_link_libraries(${PROJECT_NAME} PUBLIC nlohmann_json::nlohmann_json gtsam)
+target_link_libraries(${PROJECT_NAME} PUBLIC gtsam PRIVATE nlohmann_json::nlohmann_json)
 if(NOT BUILD_SHARED_LIBS)
   set_property(TARGET ${PROJECT_NAME} PROPERTY POSITION_INDEPENDENT_CODE 1)
 endif()

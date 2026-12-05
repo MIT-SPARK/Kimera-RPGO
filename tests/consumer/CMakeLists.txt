@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(rpgo_consumer LANGUAGES CXX)
+find_package(kimera_rpgo REQUIRED)
+add_executable(rpgo_consumer main.cpp)
+target_link_libraries(rpgo_consumer PRIVATE kimera_rpgo::kimera_rpgo)
+enable_testing()
+add_test(NAME installed_rpgo_consumer COMMAND rpgo_consumer)

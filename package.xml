@@ -4,17 +4,23 @@
   <version>2.0.0</version>
   <description>A library for robust pose graph optimization using gtsam</description>
 
-  <maintainer email="yunchang@mit.edu"></maintainer>
+  <maintainer email="yunchang@mit.edu">Yun Chang</maintainer>
   <license>BSD</license>
 
   <buildtool_depend>cmake</buildtool_depend>
 
-  <build_depend>gtsam</build_depend>
-  <depend>pybind11-dev</depend>
+  <depend>gtsam</depend>
+  <build_depend>pybind11-dev</build_depend>
+  <test_depend>gtest</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
+  <exec_depend>python3-matplotlib</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>python3-tabulate</exec_depend>
   <depend>nlohmann-json-dev</depend>
 
   <export>
-    <!-- Specify that this is not really a catkin package-->
     <build_type>cmake</build_type>
   </export>
 </package>

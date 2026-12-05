@@ -37,6 +37,10 @@ gtsam::Values GradientSolver::optimize(const NonlinearFactorGraph& factors,
   for (size_t i = 0; i < factors.size(); i++) {
     // TODO(Yun) handle factors not derived from NoiseModelFactor
     auto factor = factor_pointer_cast<NoiseModelFactor>(factors[i]);
+    if (!factor) {
+      throw std::runtime_error("factor not derived from NoiseModelFactor!");
+    }
+
     weights[i] = factor->weight(result);
   }
 

@@ -38,6 +38,13 @@ To run with GNC (Graduated Non-Convexity) with some inlier probability (0.7)
 python experiments/simple_example.py <input-g2o> <output-g2o> -nls -g 0.7
 ```
 
+`writeLog()` retains the summary fields and adds `edge_weights`: final weights in
+exactly the order of edges emitted by `writeResult()`, excluding priors and factors
+unsupported by the G2O writer. PCM-rejected edges have zero weight. Before a
+solution is available for the current factors, this field is null (or an empty
+array for an empty graph). Experiment readers require the new field; regenerate
+older logs. Saving an empty graph/log is supported before input arrives.
+
 ## Solver configuration
 
 To configure RPGO, fill out the section(s) of the `SolverConfig` struct corresponding to your choice of solver:

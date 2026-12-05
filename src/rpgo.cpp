@@ -132,14 +132,11 @@ Rpgo::Impl::Impl(const RpgoConfig& config, bool print_config) : config_(config) 
       throw std::invalid_argument("Unexpected Solver type");
       break;
   }
-
-  if (config_.use_pcm) {
-    pcm_ = std::make_unique<Pcm>(config_.pcm_config);
-  }
 }
 
 void Rpgo::Impl::clear() {
   corrupted_odom_factors_.clear();
+  inlier_factors_.clear();
   initial_ = gtsam::Values();
   factors_ = gtsam::NonlinearFactorGraph();
   result_ = gtsam::Values();
@@ -153,11 +150,13 @@ void Rpgo::Impl::loadG2o(const std::string& g2o, bool is_3d) {
   // Load g2o
   const auto& graph_values =
       gtsam::readG2owithLmks(g2o, is_3d, config_.loss_type, config_.loss_threshold_c);
+  inlier_weights_.clear();
   factors_ = *graph_values.first;
   initial_ = *graph_values.second;
 }
 
 void Rpgo::Impl::addFactors(const gtsam::NonlinearFactorGraph& factors) {
+  inlier_weights_.clear();
   factors_.add(factors);
 }
 
@@ -175,6 +174,10 @@ void Rpgo::Impl::addValues(const gtsam::Values& values) {
 }
 
 void Rpgo::Impl::fixFirstPose(bool is_3d) {
+  if (initial_.empty()) {
+    throw std::invalid_argument("Cannot fix a pose in an empty graph");
+  }
+
   auto first_key = initial_.keys().front();
   if (is_3d) {
     factors_.add(gtsam::PriorFactor<gtsam::Pose3>(
@@ -204,8 +207,9 @@ void Rpgo::Impl::run() {
 
   gtsam::NonlinearFactorGraph consistent_factors = factors_;
 
-  auto start = std::chrono::system_clock::now();
+  auto start = std::chrono::steady_clock::now();
   if (config_.use_pcm) {
+    pcm_ = std::make_unique<Pcm>(config_.pcm_config);
     pcm_->processBatch(factors_, corrupted_odom_factors_);
     consistent_factors = pcm_->getInlierGraph();
     // TODO(Yun) hacky. Cleaner way to "initialize" after PCM?
@@ -231,7 +235,7 @@ void Rpgo::Impl::run() {
     inlier_weights_ = solver_inlier_weights;
   }
 
-  auto end = std::chrono::system_clock::now();
+  auto end = std::chrono::steady_clock::now();
   log_.elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
   if (config_.print_summary) {
     size_t num_inliers = 0;
@@ -262,8 +266,25 @@ void Rpgo::Impl::writeLog(const std::string& output_json) const {
   log["#solver_factors"] = solver_log.num_factors;
   log["solver_elapsed_ms"] = solver_log.elapsed.count();
 
+  log["edge_weights"] = nullptr;
+  if (inlier_weights_.size() == factors_.size()) {
+    auto weights = std::vector<double>{};
+    for (const auto index : g2oEdgeIndices(factors_)) {
+      weights.push_back(inlier_weights_.at(index));
+    }
+
+    log["edge_weights"] = weights;
+  }
+
   std::ofstream file(output_json);
+  if (!file) {
+    throw std::runtime_error("Cannot open log output: " + output_json);
+  }
+
   file << log;
+  if (!file) {
+    throw std::runtime_error("Failed writing log output: " + output_json);
+  }
 }
 
 const gtsam::Values& Rpgo::Impl::getResult() const { return result_; }

@@ -1,4 +1,5 @@
 #include <pybind11/eigen.h>
+#include <pybind11/functional.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
@@ -151,6 +152,7 @@ PYBIND11_MODULE(_kimera_rpgo_bindings, m) {
       .def_readwrite("solver_config", &RpgoConfig::solver_config)
       .def_readwrite("pcm_config", &RpgoConfig::pcm_config)
       .def_readwrite("use_pcm", &RpgoConfig::use_pcm)
+      .def_readwrite("print_summary", &RpgoConfig::print_summary)
       .def_readwrite("loss_type", &RpgoConfig::loss_type)
       .def_readwrite("loss_threshold_c", &RpgoConfig::loss_threshold_c)
       .def("__repr__", [](const RpgoConfig& a) {
@@ -161,10 +163,15 @@ PYBIND11_MODULE(_kimera_rpgo_bindings, m) {
 
   // Python bound for Rpgo
   py::class_<Rpgo>(m, "Rpgo")
-      .def(py::init<RpgoConfig>())
+      .def(py::init<const RpgoConfig&, bool>(),
+           py::arg("config"),
+           py::arg("print_config") = true)
       .def("loadG2o", &Rpgo::loadG2o)
       .def("fixFirstPose", &Rpgo::fixFirstPose)
       .def("setCorruptedOdom", &Rpgo::setCorruptedOdom)
+      .def("clear", &Rpgo::clear)
+      .def("getInlierWeights", &Rpgo::getInlierWeights)
+      .def("setIterationCallback", &Rpgo::setIterationCallback)
       .def("run", &Rpgo::run)
       .def("writeResult", &Rpgo::writeResult)
       .def("writeLog", &Rpgo::writeLog);

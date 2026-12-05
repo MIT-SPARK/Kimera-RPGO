@@ -112,8 +112,7 @@ void saveG2o(const NonlinearFactorGraph& graph,
   }
 
   // save edges (2D or 3D)
-  for (const auto index : g2oEdgeIndices(graph)) {
-    const auto& factor_ = graph[index];
+  for (const auto& factor_ : graph) {
     auto between2D = factor_pointer_cast<BetweenFactor<Pose2>>(factor_);
     if (between2D) {
       SharedNoiseModel model = between2D->noiseModel();

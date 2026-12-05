@@ -1,27 +1,32 @@
-import ctypes
 import math
-import os
 import random
+from copy import deepcopy
 from enum import Enum
+from operator import index
 
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
-keyBits = ctypes.sizeof(ctypes.c_uint64) * 8
-chrBits = ctypes.sizeof(ctypes.c_ubyte) * 8
-indexBits = keyBits - chrBits
-chrMask = np.uint64(np.int64(~np.ubyte(0)) << indexBits)
-indexMask = ~chrMask
+# GTSAM symbols reserve the high byte for the character and 56 bits for the index.
+indexBits = 56
+indexMask = (1 << indexBits) - 1
+chrMask = 0xFF << indexBits
 
 
 def split_pg_key(pg_key):
-    c_ = chr(np.ubyte(np.int64(np.uint64(pg_key) & chrMask) >> indexBits))
-    j_ = np.uint64(pg_key) & indexMask
-    return c_, j_
+    key = index(pg_key)
+    if not 0 <= key < (1 << 64):
+        raise ValueError("Graph key must be an unsigned 64-bit integer")
+
+    return chr(key >> indexBits), key & indexMask
 
 
 def join_pg_key(c_, j_):
-    return np.uint64(ord(c_) << indexBits) + np.uint64(j_)
+    j_ = index(j_)
+    if len(c_) != 1 or ord(c_) > 255 or not 0 <= j_ <= indexMask:
+        raise ValueError("Graph symbols require one byte and a 56-bit index")
+
+    return (ord(c_) << indexBits) | j_
 
 
 class NodeType(Enum):
@@ -48,6 +53,7 @@ class Pose2D:
     def __init__(self, *args):
         if len(args) == 3:
             self.x, self.y, self.theta = args[0], args[1], args[2]
+
         if len(args) == 1:
             # parse g2o line
             if args[0].startswith("VERTEX"):
@@ -67,7 +73,10 @@ class Pose2D:
                 else:
                     self.theta = 0
             else:
-                raise ("Unknwon pose type from g2o string")
+                raise ValueError("Unknown pose type from g2o string")
+
+        elif len(args) != 3:
+            raise ValueError("Pose2D expects x, y, theta or a G2O record")
 
     @classmethod
     def random(
@@ -115,6 +124,7 @@ class Pose3D:
     def __init__(self, *args):
         if len(args) == 2:
             self.t, self.R = args[0], args[1]
+
         if len(args) == 1:
             # parse g2o line
             if args[0].startswith("VERTEX"):
@@ -134,6 +144,12 @@ class Pose3D:
                 else:
                     self.R = Rot.from_quat([0, 0, 0, 1])
 
+            else:
+                raise ValueError("Unknown pose type from g2o string")
+
+        elif len(args) != 2:
+            raise ValueError("Pose3D expects translation and rotation or a G2O record")
+
     @classmethod
     def random(
         cls,
@@ -146,6 +162,7 @@ class Pose3D:
             R = Rot.identity()
         else:
             R = Rot.random()
+
         return cls(t, R)
 
     @classmethod
@@ -176,7 +193,7 @@ class Node:
         self.pose = pose
 
     def copy(self):
-        return Node(self.key, self.type, self.pose)
+        return deepcopy(self)
 
     def g2o_str_2d(self):
         entries = []
@@ -185,12 +202,14 @@ class Node:
         elif self.type == NodeType.LANDMARK:
             entries.append("VERTEX_XY")
         else:
-            raise ("Unhandled node type when writing to g2o")
+            raise ValueError("Unhandled node type when writing to g2o")
+
         entries.append(str(self.key))
         entries.append(str(self.pose.x))
         entries.append(str(self.pose.y))
         if self.type == NodeType.POSE:
             entries.append(str(self.pose.theta))
+
         return " ".join(entries)
 
     def g2o_str_3d(self):
@@ -200,12 +219,14 @@ class Node:
         elif self.type == NodeType.LANDMARK:
             entries.append("VERTEX_TRACKXYZ")
         else:
-            raise ("Unhandled node type when writing to g2o")
+            raise ValueError("Unhandled node type when writing to g2o")
+
         entries.append(str(self.key))
         entries.extend([str(self.pose.t[i]) for i in range(3)])
         if self.type == NodeType.POSE:
             quat = self.pose.R.as_quat()
             entries.extend([str(quat[i]) for i in range(4)])
+
         return " ".join(entries)
 
 
@@ -221,9 +242,7 @@ class Edge:
         self.debug = debug
 
     def copy(self):
-        return Edge(
-            self.key_from, self.key_to, self.type, self.pose, self.covar, self.debug
-        )
+        return deepcopy(self)
 
     def g2o_str_2d(self):
         entries = []
@@ -232,13 +251,15 @@ class Edge:
         elif self.type == EdgeType.LANDMARK:
             entries.append("EDGE_SE2_XY")
         else:
-            raise ("Unhandled edge type when writing to g2o")
+            raise ValueError("Unhandled edge type when writing to g2o")
+
         entries.append(str(self.key_from))
         entries.append(str(self.key_to))
         entries.append(str(self.pose.x))
         entries.append(str(self.pose.y))
         if self.type != EdgeType.LANDMARK:
             entries.append(str(self.pose.theta))
+
         entries.extend([str(c) for c in self.covar])
         return " ".join(entries)
 
@@ -249,13 +270,15 @@ class Edge:
         elif self.type == EdgeType.LANDMARK:
             entries.append("EDGE_SE3_TRACKXYZ")
         else:
-            raise ("Unhandled edge type when writing to g2o")
+            raise ValueError("Unhandled edge type when writing to g2o")
+
         entries.append(str(self.key_from))
         entries.append(str(self.key_to))
         entries.extend([str(self.pose.t[i]) for i in range(3)])
         if self.type != EdgeType.LANDMARK:
             quat = self.pose.R.as_quat()
             entries.extend([str(quat[i]) for i in range(4)])
+
         entries.extend([str(c) for c in self.covar])
         return " ".join(entries)
 
@@ -272,40 +295,38 @@ class Graph:
         self.edges.append(edge)
 
     def write_to_g2o(self, g2o_file, is_3d):
-        output = open(g2o_file, "w")
-        for node in self.nodes.values():
-            if not is_3d:
-                node_str = node.g2o_str_2d()
-            else:
-                node_str = node.g2o_str_3d()
-            output.write(node_str + "\n")
+        with open(g2o_file, "w") as output:
+            for node in self.nodes.values():
+                record = node.g2o_str_3d() if is_3d else node.g2o_str_2d()
+                output.write(record + "\n")
 
-        for edge in self.edges:
-            if not is_3d:
-                edge_str = edge.g2o_str_2d()
-            else:
-                edge_str = edge.g2o_str_3d()
-            output.write(edge_str + "\n")
-
-        output.close()
+            for edge in self.edges:
+                record = edge.g2o_str_3d() if is_3d else edge.g2o_str_2d()
+                output.write(record + "\n")
 
     def copy(self):
-        copy_graph = Graph()
-        for edge in self.edges:
-            copy_graph.add_edge(edge.copy())
-        for node_key in self.nodes.keys():
-            copy_graph.add_node(self.nodes[node_key].copy())
-        return copy_graph
+        return deepcopy(self)
 
 
 def node_from_g2o_vertex(g2o_line, is_3d):
+    entries = g2o_line.split()
+    dimensions = {
+        "VERTEX_SE2": 5,
+        "VERTEX_XY": 4,
+        "VERTEX_SE3:QUAT": 9,
+        "VERTEX_TRACKXYZ": 5,
+    }
+    if not entries or len(entries) != dimensions.get(entries[0]):
+        raise ValueError("Invalid G2O vertex record")
+
     if not is_3d:
         if g2o_line.startswith("VERTEX_SE2"):
             node_type = NodeType.POSE
         elif g2o_line.startswith("VERTEX_XY"):
             node_type = NodeType.LANDMARK
         else:
-            raise Exception("Unhandled input node type {}".format(g2o_line.split()[0]))
+            raise ValueError("Unhandled input node type {}".format(g2o_line.split()[0]))
+
         key = int(g2o_line.split()[1])
         pose = Pose2D(g2o_line)
         return Node(key, node_type, pose)
@@ -315,13 +336,24 @@ def node_from_g2o_vertex(g2o_line, is_3d):
         elif g2o_line.startswith("VERTEX_TRACKXYZ"):
             node_type = NodeType.LANDMARK
         else:
-            raise Exception("Unhandled input node type {}".format(g2o_line.split()[0]))
+            raise ValueError("Unhandled input node type {}".format(g2o_line.split()[0]))
+
         key = int(g2o_line.split()[1])
         pose = Pose3D(g2o_line)
         return Node(key, node_type, pose)
 
 
 def edge_from_g2o_edge(g2o_line, is_3d):
+    entries = g2o_line.split()
+    dimensions = {
+        "EDGE_SE2": 12,
+        "EDGE_SE2_XY": 8,
+        "EDGE_SE3:QUAT": 31,
+        "EDGE_SE3_TRACKXYZ": 12,
+    }
+    if not entries or len(entries) != dimensions.get(entries[0]):
+        raise ValueError("Invalid G2O edge record")
+
     if not is_3d:
         kf = int(g2o_line.split()[1])
         kt = int(g2o_line.split()[2])
@@ -330,12 +362,14 @@ def edge_from_g2o_edge(g2o_line, is_3d):
                 edge_type = EdgeType.ODOM
             else:
                 edge_type = EdgeType.LOOP_CLOSURE
+
             covar = [float(c) for c in g2o_line.split()[6:12]]
         elif g2o_line.split()[0] == "EDGE_SE2_XY":
             edge_type = EdgeType.LANDMARK
             covar = [float(c) for c in g2o_line.split()[5:8]]
         else:
-            raise Exception("Unhandled input edge type {}".format(g2o_line.split()[0]))
+            raise ValueError("Unhandled input edge type {}".format(g2o_line.split()[0]))
+
         pose = Pose2D(g2o_line)
         return Edge(kf, kt, edge_type, pose, covar)
     else:
@@ -346,30 +380,56 @@ def edge_from_g2o_edge(g2o_line, is_3d):
                 edge_type = EdgeType.ODOM
             else:
                 edge_type = EdgeType.LOOP_CLOSURE
+
             covar = [float(c) for c in g2o_line.split()[10:31]]
         elif g2o_line.split()[0] == "EDGE_SE3_TRACKXYZ":
             edge_type = EdgeType.LANDMARK
             covar = [float(c) for c in g2o_line.split()[6:12]]
         else:
-            raise Exception("Unhandled input edge type {}".format(g2o_line.split()[0]))
+            raise ValueError("Unhandled input edge type {}".format(g2o_line.split()[0]))
+
         pose = Pose3D(g2o_line)
         return Edge(kf, kt, edge_type, pose, covar)
 
 
 def read_pose_graph_from_g2o(filename, is_3d):
-    if not os.path.exists(filename):
-        print("Cannot find {}. ".format(filename))
-        return []
+    graph = Graph()
+    with open(filename) as source:
+        for line_number, line in enumerate(source, start=1):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
 
-    f = open(filename, "r")
-    pose_graph = Graph()
+            try:
+                if line.startswith("VERTEX"):
+                    node = node_from_g2o_vertex(line, is_3d)
+                    if node.key in graph.nodes:
+                        raise ValueError(f"Duplicate vertex {node.key}")
 
-    for line in f:
-        if line.startswith("VERTEX"):
-            node = node_from_g2o_vertex(line, is_3d)
-            pose_graph.add_node(node)
-        if line.startswith("EDGE"):
-            edge = edge_from_g2o_edge(line, is_3d)
-            pose_graph.add_edge(edge)
+                    graph.add_node(node)
+                elif line.startswith("EDGE"):
+                    graph.add_edge(edge_from_g2o_edge(line, is_3d))
+                else:
+                    raise ValueError(f"Unsupported G2O record {line.split()[0]}")
+            except (ValueError, IndexError) as error:
+                raise ValueError(f"{filename}:{line_number}: {error}") from error
 
-    return pose_graph
+    for edge in graph.edges:
+        if edge.key_from not in graph.nodes or edge.key_to not in graph.nodes:
+            raise ValueError("G2O edge references a missing vertex")
+
+    return graph
+
+
+def edge_weights(graph, log):
+    """Return final weights aligned with serialized edges, excluding priors."""
+    weights = log.get("edge_weights")
+    if weights is None:
+        raise ValueError("Log has no final edge_weights; rerun the optimization")
+
+    if len(weights) != len(graph.edges) or any(
+        not math.isfinite(weight) for weight in weights
+    ):
+        raise ValueError("Final weights must be finite and match the graph edges")
+
+    return weights

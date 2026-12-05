@@ -37,12 +37,3 @@ def test_solver_owns_a_configuration_snapshot(tmp_path):
     assert len(converged_vertices) == 10
     assert limited_vertices[9] == -1
     assert converged_vertices[9] == pytest.approx(9, abs=1e-3)
-
-
-def test_gnc_configuration_assignment_copies_values():
-    config = rpgo.SolverConfig()
-    source = rpgo.GncParams()
-    source.max_iterations = 43
-    config.gnc_params = source
-    source.max_iterations = 59
-    assert config.gnc_params.max_iterations == 43

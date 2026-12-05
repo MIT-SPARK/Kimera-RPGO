@@ -1,10 +1,12 @@
 #pragma once
 #include <gtsam/nonlinear/NonlinearFactorGraph.h>
-#include <gtsam/nonlinear/NonlinearOptimizerParams.h>
 #include <gtsam/nonlinear/Values.h>
 
 #include <chrono>
+#include <functional>
+#include <set>
 #include <string>
+#include <vector>
 
 #include "kimera_rpgo/solver/solver_config.h"
 
@@ -45,17 +47,6 @@ class Solver {
   }
 
  protected:
-  std::shared_ptr<gtsam::NonlinearOptimizerParams> getBaseParams() const {
-    auto base = config_.optimizer_params;
-    base->verbosity =
-        static_cast<OptimizerParams::Verbosity>(config_.verbosity);
-    if (iter_callback_) {
-      base->iterationHook = iter_callback_;
-    }
-
-    return base;
-  }
-
   virtual gtsam::Values optimize(const gtsam::NonlinearFactorGraph& factors,
                                  const gtsam::Values& initial,
                                  std::vector<double>& weights) = 0;

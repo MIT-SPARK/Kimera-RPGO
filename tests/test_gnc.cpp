@@ -1,7 +1,5 @@
 #include <CppUnitLite/TestHarness.h>
 #include <gtsam/inference/Symbol.h>
-#include <gtsam/nonlinear/GaussNewtonOptimizer.h>
-#include <gtsam/nonlinear/LevenbergMarquardtParams.h>
 
 #include <memory>
 #include <random>
@@ -18,9 +16,9 @@ using namespace kimera_rpgo;
 TEST(RpgoGnc2D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto gn_params = std::make_shared<GaussNewtonParams>();
-  config.solver_config.setLeastSquaresParams(gn_params);
-  config.solver_config.setGncParamsDefault();
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::GN;
+  config.solver_config.use_gnc = true;
 
   Rpgo test(config);
 
@@ -44,9 +42,9 @@ TEST(RpgoGnc2D, GaussNewton) {
 TEST(RpgoGnc2D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto lm_params = std::make_shared<LevenbergMarquardtParams>();
-  config.solver_config.setLeastSquaresParams(lm_params);
-  config.solver_config.setGncParamsDefault();
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::LM;
+  config.solver_config.use_gnc = true;
 
   Rpgo test(config);
 
@@ -70,9 +68,9 @@ TEST(RpgoGnc2D, LevenbergMarquardt) {
 TEST(RpgoGnc3D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto gn_params = std::make_shared<GaussNewtonParams>();
-  config.solver_config.setLeastSquaresParams(gn_params);
-  config.solver_config.setGncParamsDefault();
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::GN;
+  config.solver_config.use_gnc = true;
 
   Rpgo test(config);
 
@@ -99,9 +97,9 @@ TEST(RpgoGnc3D, GaussNewton) {
 TEST(RpgoGnc3D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto lm_params = std::make_shared<LevenbergMarquardtParams>();
-  config.solver_config.setLeastSquaresParams(lm_params);
-  config.solver_config.setGncParamsDefault();
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::LM;
+  config.solver_config.use_gnc = true;
 
   Rpgo test(config);
 

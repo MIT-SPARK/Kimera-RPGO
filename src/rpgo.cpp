@@ -36,15 +36,15 @@ std::ostream& operator<<(std::ostream& os, const RpgoConfig& config) {
       os << "gradient_option: " << config.solver_config.gradient_option << "\n";
       break;
   }
-  os << *config.solver_config.optimizer_params << "\n";
+  os << config.solver_config << "\n";
   os << "Use PCM: " << config.use_pcm << "\n";
   if (config.use_pcm) {
     os << config.pcm_config << "\n";
   }
-  bool use_gnc = (config.solver_config.gnc_params) ? true : false;
+  const auto use_gnc = config.solver_config.use_gnc;
   os << "Use GNC: " << use_gnc << "\n";
   if (use_gnc) {
-    os << *config.solver_config.gnc_params << "\n";
+    os << config.solver_config.gnc_params << "\n";
   }
   os << "loss_type: " << config.loss_type << "\n";
   os << "loss_threshold_c: " << config.loss_threshold_c << "\n";
@@ -60,14 +60,14 @@ Rpgo::Rpgo(const RpgoConfig& config, bool print_config) : config_(config) {
 
   switch (config_.solver_type) {
     case RpgoConfig::SolverType::LEAST_SQUARES:
-      if (config_.solver_config.gnc_params) {
+      if (config_.solver_config.use_gnc) {
         solver_.reset(new GncSolver(config_.solver_config));
       } else {
         solver_.reset(new LeastSquaresSolver(config_.solver_config));
       }
       break;
     case RpgoConfig::SolverType::GRADIENT:
-      if (config_.solver_config.gnc_params) {
+      if (config_.solver_config.use_gnc) {
         throw std::invalid_argument("Cannot run GNC with gradient descent");
       }
       solver_.reset(new GradientSolver(config_.solver_config));

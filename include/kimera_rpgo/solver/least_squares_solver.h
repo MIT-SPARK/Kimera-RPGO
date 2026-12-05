@@ -13,9 +13,6 @@ class LeastSquaresSolver : public Solver {
   gtsam::Values optimize(const gtsam::NonlinearFactorGraph& factors,
                          const gtsam::Values& initial,
                          std::vector<double>& weights) override;
-
- private:
-  const SolverConfig config_;
 };
 
 }  // namespace kimera_rpgo

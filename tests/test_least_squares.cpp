@@ -1,8 +1,5 @@
 #include <CppUnitLite/TestHarness.h>
 #include <gtsam/inference/Symbol.h>
-#include <gtsam/nonlinear/DoglegOptimizer.h>
-#include <gtsam/nonlinear/GaussNewtonOptimizer.h>
-#include <gtsam/nonlinear/LevenbergMarquardtParams.h>
 
 #include <memory>
 #include <random>
@@ -19,8 +16,8 @@ using namespace kimera_rpgo;
 TEST(RpgoLeastSquares2D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto gn_param = std::make_shared<GaussNewtonParams>();
-  config.solver_config.setLeastSquaresParams(gn_param);
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::GN;
 
   Rpgo test(config);
 
@@ -44,8 +41,8 @@ TEST(RpgoLeastSquares2D, GaussNewton) {
 TEST(RpgoLeastSquares2D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto lm_param = std::make_shared<LevenbergMarquardtParams>();
-  config.solver_config.setLeastSquaresParams(lm_param);
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::LM;
 
   Rpgo test(config);
 
@@ -69,8 +66,8 @@ TEST(RpgoLeastSquares2D, LevenbergMarquardt) {
 TEST(RpgoLeastSquares2D, Dogleg) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto dogleg_param = std::make_shared<DoglegParams>();
-  config.solver_config.setLeastSquaresParams(dogleg_param);
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::DOGLEG;
 
   Rpgo test(config);
 
@@ -94,8 +91,8 @@ TEST(RpgoLeastSquares2D, Dogleg) {
 TEST(RpgoLeastSquares3D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto gn_param = std::make_shared<GaussNewtonParams>();
-  config.solver_config.setLeastSquaresParams(gn_param);
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::GN;
 
   Rpgo test(config);
 
@@ -122,8 +119,8 @@ TEST(RpgoLeastSquares3D, GaussNewton) {
 TEST(RpgoLeastSquares3D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto lm_param = std::make_shared<LevenbergMarquardtParams>();
-  config.solver_config.setLeastSquaresParams(lm_param);
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::LM;
 
   Rpgo test(config);
 
@@ -150,8 +147,8 @@ TEST(RpgoLeastSquares3D, LevenbergMarquardt) {
 TEST(RpgoLeastSquares3D, Dogleg) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto dogleg_param = std::make_shared<DoglegParams>();
-  config.solver_config.setLeastSquaresParams(dogleg_param);
+  config.solver_config.least_squares_option =
+      SolverConfig::LeastSquaresOption::DOGLEG;
 
   Rpgo test(config);
 

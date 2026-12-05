@@ -19,6 +19,33 @@ cd kimera_rpgo
 pip install -e .
 ```
 
+## Solver configuration
+
+Configuration uses data-only value structs with no GTSAM optimizer dependencies.
+Each solver owns a snapshot; later changes to the original configuration do not
+affect it. Gauss–Newton, LM, Dogleg, and conjugate gradient have separate settings:
+
+```cpp
+#include <kimera_rpgo/rpgo.h>
+
+kimera_rpgo::RpgoConfig config;
+config.solver_config.levenberg_marquardt.optimizer.max_iterations = 200;
+config.solver_config.levenberg_marquardt.lambda_initial = 1e-4;
+config.solver_config.use_gnc = true;
+config.solver_config.gnc_params.inlier_probability = 0.7;
+kimera_rpgo::Rpgo optimizer(config);
+```
+
+Use `gauss_newton`, `dogleg`, or `gradient` for the other settings and select the
+algorithm through `least_squares_option` or `RpgoConfig::solver_type`.
+GNC supports GN and LM with TLS or GM losses. The `GRADIENT` enum value is
+unsupported; the implemented gradient solver is conjugate gradient.
+
+This replaces `optimizer_params`, GTSAM parameter aliases, and the
+`set*Params*` methods. Assign values directly in C++ and Python. GNC is enabled
+by `solver_config.use_gnc`, independently of its settings. Rebuild downstream
+libraries after updating; configuration layouts have changed.
+
 ## Experiment
 Simple example is given in `experiments/simple_example.py`
 For example, using a nonlinear least squres solver simply do

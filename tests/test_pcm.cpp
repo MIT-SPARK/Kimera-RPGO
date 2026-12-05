@@ -16,7 +16,6 @@ using namespace kimera_rpgo;
 TEST(RpgoPcm2D, NodeMetric) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.setLeastSquaresParamsDefault();
   config.use_pcm = true;
   config.pcm_config.metric_type = PcmConfig::MetricType::NODE;
 
@@ -42,7 +41,6 @@ TEST(RpgoPcm2D, NodeMetric) {
 TEST(RpgoPcm2D, CovarMetric) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.setLeastSquaresParamsDefault();
   config.use_pcm = true;
   config.pcm_config.metric_type = PcmConfig::MetricType::COVARIANCE;
 
@@ -68,7 +66,6 @@ TEST(RpgoPcm2D, CovarMetric) {
 TEST(RpgoPcm3D, NodeMetric) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.setLeastSquaresParamsDefault();
   config.use_pcm = true;
   config.pcm_config.metric_type = PcmConfig::MetricType::NODE;
 
@@ -97,7 +94,6 @@ TEST(RpgoPcm3D, NodeMetric) {
 TEST(RpgoPcm3D, CovarMetric) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.setLeastSquaresParamsDefault();
   config.use_pcm = true;
   config.pcm_config.metric_type = PcmConfig::MetricType::COVARIANCE;
 

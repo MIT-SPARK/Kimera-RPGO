@@ -1,6 +1,3 @@
-#include <gtsam/nonlinear/DoglegOptimizer.h>
-#include <gtsam/nonlinear/GaussNewtonOptimizer.h>
-#include <gtsam/nonlinear/LevenbergMarquardtParams.h>
 #include <pybind11/eigen.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
@@ -48,63 +45,47 @@ PYBIND11_MODULE(_kimera_rpgo_bindings, m) {
       .value("GRADIENT", SolverConfig::GradientOption::GRADIENT)
       .value("CONJUGATE", SolverConfig::GradientOption::CONJUGATE);
 
-  // Python bound for OptimizerParams
-  py::class_<OptimizerParams, std::shared_ptr<OptimizerParams>>(
-      m, "OptimizerParams")
-      .def_readwrite("maxIterations", &OptimizerParams::maxIterations)
-      .def_readwrite("relativeErrorTol", &OptimizerParams::relativeErrorTol)
-      .def_readwrite("absoluteErrorTol", &OptimizerParams::absoluteErrorTol)
-      .def_readwrite("errorTol", &OptimizerParams::errorTol)
-      .def("__repr__", [](const OptimizerParams& a) {
-        std::stringstream stream;
-        stream << a;
-        return stream.str();
-      });
+  py::class_<OptimizerConfig>(m, "OptimizerConfig")
+      .def(py::init<>())
+      .def_readwrite("max_iterations", &OptimizerConfig::max_iterations)
+      .def_readwrite("relative_error_tol", &OptimizerConfig::relative_error_tol)
+      .def_readwrite("absolute_error_tol", &OptimizerConfig::absolute_error_tol)
+      .def_readwrite("error_tol", &OptimizerConfig::error_tol);
 
-  // Python bound for GaussNewtonParams
-  py::class_<GaussNewtonParams,
-             OptimizerParams,
-             std::shared_ptr<GaussNewtonParams>>(m, "GaussNewtonParams")
-      .def_readwrite("maxIterations", &OptimizerParams::maxIterations)
-      .def_readwrite("relativeErrorTol", &OptimizerParams::relativeErrorTol)
-      .def_readwrite("absoluteErrorTol", &OptimizerParams::absoluteErrorTol)
-      .def_readwrite("errorTol", &OptimizerParams::errorTol)
-      .def("__repr__", [](const OptimizerParams& a) {
-        std::stringstream stream;
-        stream << a;
-        return stream.str();
-      });
+  py::class_<GaussNewtonConfig>(m, "GaussNewtonConfig")
+      .def(py::init<>())
+      .def_readwrite("optimizer", &GaussNewtonConfig::optimizer);
 
-  // Python bound for LevenbergMarquardtParams
-  py::class_<LevenbergMarquardtParams,
-             OptimizerParams,
-             std::shared_ptr<LevenbergMarquardtParams>>(
-      m, "LevenbergMarquardtParams")
-      .def_readwrite("maxIterations", &OptimizerParams::maxIterations)
-      .def_readwrite("relativeErrorTol", &OptimizerParams::relativeErrorTol)
-      .def_readwrite("absoluteErrorTol", &OptimizerParams::absoluteErrorTol)
-      .def_readwrite("errorTol", &OptimizerParams::errorTol)
-      .def("__repr__", [](const OptimizerParams& a) {
-        std::stringstream stream;
-        stream << a;
-        return stream.str();
-      });
+  py::class_<LevenbergMarquardtConfig>(m, "LevenbergMarquardtConfig")
+      .def(py::init<>())
+      .def_readwrite("optimizer", &LevenbergMarquardtConfig::optimizer)
+      .def_readwrite("lambda_initial",
+                     &LevenbergMarquardtConfig::lambda_initial)
+      .def_readwrite("lambda_factor", &LevenbergMarquardtConfig::lambda_factor)
+      .def_readwrite("lambda_upper_bound",
+                     &LevenbergMarquardtConfig::lambda_upper_bound)
+      .def_readwrite("lambda_lower_bound",
+                     &LevenbergMarquardtConfig::lambda_lower_bound)
+      .def_readwrite("min_model_fidelity",
+                     &LevenbergMarquardtConfig::min_model_fidelity)
+      .def_readwrite("diagonal_damping",
+                     &LevenbergMarquardtConfig::diagonal_damping)
+      .def_readwrite("use_fixed_lambda_factor",
+                     &LevenbergMarquardtConfig::use_fixed_lambda_factor)
+      .def_readwrite("min_diagonal", &LevenbergMarquardtConfig::min_diagonal)
+      .def_readwrite("max_diagonal", &LevenbergMarquardtConfig::max_diagonal);
 
-  // Python bound for DoglegParams
-  py::class_<DoglegParams, OptimizerParams, std::shared_ptr<DoglegParams>>(
-      m, "DoglegParams")
-      .def_readwrite("maxIterations", &OptimizerParams::maxIterations)
-      .def_readwrite("relativeErrorTol", &OptimizerParams::relativeErrorTol)
-      .def_readwrite("absoluteErrorTol", &OptimizerParams::absoluteErrorTol)
-      .def_readwrite("errorTol", &OptimizerParams::errorTol)
-      .def("__repr__", [](const OptimizerParams& a) {
-        std::stringstream stream;
-        stream << a;
-        return stream.str();
-      });
+  py::class_<DoglegConfig>(m, "DoglegConfig")
+      .def(py::init<>())
+      .def_readwrite("optimizer", &DoglegConfig::optimizer)
+      .def_readwrite("delta_initial", &DoglegConfig::delta_initial);
+
+  py::class_<GradientConfig>(m, "GradientConfig")
+      .def(py::init<>())
+      .def_readwrite("optimizer", &GradientConfig::optimizer);
 
   // Python bound for GncParams
-  py::class_<GncParams, GncParams::Ptr>(m, "GncParams")
+  py::class_<GncParams>(m, "GncParams")
       .def(py::init<>())
       .def_readwrite("barc_sq", &GncParams::barc_sq)
       .def_readwrite("inlier_probability", &GncParams::inlier_probability)
@@ -125,15 +106,12 @@ PYBIND11_MODULE(_kimera_rpgo_bindings, m) {
       .def_readwrite("least_squares_option",
                      &SolverConfig::least_squares_option)
       .def_readwrite("gradient_option", &SolverConfig::gradient_option)
-      .def_readwrite("optimizer_params", &SolverConfig::optimizer_params)
+      .def_readwrite("gauss_newton", &SolverConfig::gauss_newton)
+      .def_readwrite("levenberg_marquardt", &SolverConfig::levenberg_marquardt)
+      .def_readwrite("dogleg", &SolverConfig::dogleg)
+      .def_readwrite("gradient", &SolverConfig::gradient)
+      .def_readwrite("use_gnc", &SolverConfig::use_gnc)
       .def_readwrite("gnc_params", &SolverConfig::gnc_params)
-      .def("setLeastSquaresParams", &SolverConfig::setLeastSquaresParams)
-      .def("setLeastSquaresParamsDefault",
-           &SolverConfig::setLeastSquaresParamsDefault)
-      .def("setGradientParams", &SolverConfig::setGradientParams)
-      .def("setGradientParamsDefault", &SolverConfig::setGradientParamsDefault)
-      .def("setGncParamsDefault", &SolverConfig::setGncParamsDefault)
-      .def("setGncParams", &SolverConfig::setGncParams)
       .def("__repr__", [](const SolverConfig& a) {
         std::stringstream stream;
         stream << a;

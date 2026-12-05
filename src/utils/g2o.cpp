@@ -31,7 +31,10 @@ using Parser =
 template <typename T>
 static void parseLines(const std::string& filename, Parser<T> parse) {
   std::ifstream is(filename.c_str());
-  if (!is) throw std::invalid_argument("parse: can not find file " + filename);
+  if (!is) {
+    throw std::invalid_argument("parse: can not find file " + filename);
+  }
+
   std::string tag;
   while (is >> tag) {
     parse(is, tag);  // ignore return value
@@ -48,7 +51,9 @@ std::map<size_t, T> parseToMap(const std::string& filename,
   std::map<size_t, T> result;
   Parser<std::pair<size_t, T>> emplace = [&](std::istream& is, const std::string& tag) {
     if (auto t = parse(is, tag)) {
-      if (!maxIndex || t->first <= maxIndex) result.emplace(*t);
+      if (!maxIndex || t->first <= maxIndex) {
+        result.emplace(*t);
+      }
     }
 
     return std::nullopt;
@@ -63,7 +68,10 @@ template <typename T>
 static std::vector<T> parseToVector(const std::string& filename, Parser<T> parse) {
   std::vector<T> result;
   Parser<T> add = [&result, parse](std::istream& is, const std::string& tag) {
-    if (auto t = parse(is, tag)) result.push_back(*t);
+    if (auto t = parse(is, tag)) {
+      result.push_back(*t);
+    }
+
     return std::nullopt;
   };
   parseLines(filename, add);
@@ -190,11 +198,12 @@ struct ParseFactor : ParseMeasurement<T> {
   typename std::optional<typename BetweenFactor<T>::shared_ptr> operator()(
       std::istream& is,
       const std::string& tag) {
-    if (auto m = ParseMeasurement<T>::operator()(is, tag))
+    if (auto m = ParseMeasurement<T>::operator()(is, tag)) {
       return boost::make_shared<BetweenFactor<T>>(
           m->key1(), m->key2(), m->measured(), m->noiseModel());
-    else
+    } else {
       return std::nullopt;
+    }
   }
 };
 
@@ -217,7 +226,9 @@ struct ParseMeasurement<Pose2> {
   std::optional<BinaryMeasurement<Pose2>> operator()(std::istream& is,
                                                      const std::string& tag) {
     auto edge = parseEdge(is, tag);
-    if (!edge) return std::nullopt;
+    if (!edge) {
+      return std::nullopt;
+    }
 
     // parse noise model
     Vector6 v;
@@ -226,11 +237,15 @@ struct ParseMeasurement<Pose2> {
     // optional filter
     size_t id1, id2;
     std::tie(id1, id2) = edge->first;
-    if (maxIndex && (id1 > maxIndex || id2 > maxIndex)) return std::nullopt;
+    if (maxIndex && (id1 > maxIndex || id2 > maxIndex)) {
+      return std::nullopt;
+    }
 
     // Get pose and optionally add noise
     Pose2& pose = edge->second;
-    if (sampler) pose = pose.retract(sampler->sample());
+    if (sampler) {
+      pose = pose.retract(sampler->sample());
+    }
 
     // emplace measurement
     auto modelFromFile = createNoiseModel(v, smart, kernelFunctionType);
@@ -242,10 +257,12 @@ struct ParseMeasurement<Pose2> {
 // Create a sampler to corrupt a measurement
 std::shared_ptr<Sampler> createSampler(const SharedNoiseModel& model) {
   auto noise = boost::dynamic_pointer_cast<noiseModel::Diagonal>(model);
-  if (!noise)
+  if (!noise) {
     throw std::invalid_argument(
         "gtsam::load: invalid noise model for adding noise"
         "(current version assumes diagonal noise model)!");
+  }
+
   return std::shared_ptr<Sampler>(new Sampler(noise));
 }
 
@@ -270,10 +287,12 @@ std::vector<BinaryMeasurement<Pose2>> parseMeasurements(
 // Extract Rot2 measurement from Pose2 measurement
 static BinaryMeasurement<Rot2> convert(const BinaryMeasurement<Pose2>& p) {
   auto gaussian = boost::dynamic_pointer_cast<noiseModel::Gaussian>(p.noiseModel());
-  if (!gaussian)
+  if (!gaussian) {
     throw std::invalid_argument(
         "parseMeasurements<Rot2> can only convert Pose2 measurements "
         "with Gaussian noise models.");
+  }
+
   const Matrix3 M = gaussian->covariance();
   return BinaryMeasurement<Rot2>(p.key1(),
                                  p.key2(),
@@ -289,7 +308,10 @@ std::vector<BinaryMeasurement<Rot2>> parseMeasurements(
   auto poses = parseMeasurements<Pose2>(filename, model, maxIndex);
   std::vector<BinaryMeasurement<Rot2>> result;
   result.reserve(poses.size());
-  for (const auto& p : poses) result.push_back(convert(p));
+  for (const auto& p : poses) {
+    result.push_back(convert(p));
+  }
+
   return result;
 }
 
@@ -337,7 +359,9 @@ struct ParseMeasurement<BearingRange2D> {
     }
 
     // optional filter
-    if (maxIndex && id1 > maxIndex) return std::nullopt;
+    if (maxIndex && id1 > maxIndex) {
+      return std::nullopt;
+    }
 
     // Create noise model
     auto measurementNoise =
@@ -359,11 +383,13 @@ GraphAndValues load2D(const std::string& filename,
   auto initial = boost::make_shared<Values>();
   Parser<int> insert = [maxIndex, &initial](std::istream& is, const std::string& tag) {
     if (auto indexedPose = parseVertexPose(is, tag)) {
-      if (!maxIndex || indexedPose->first <= maxIndex)
+      if (!maxIndex || indexedPose->first <= maxIndex) {
         initial->insert(indexedPose->first, indexedPose->second);
+      }
     } else if (auto indexedLandmark = parseVertexLandmark(is, tag)) {
-      if (!maxIndex || indexedLandmark->first <= maxIndex)
+      if (!maxIndex || indexedLandmark->first <= maxIndex) {
         initial->insert(indexedLandmark->first, indexedLandmark->second);
+      }
     }
 
     return 0;
@@ -391,9 +417,13 @@ GraphAndValues load2D(const std::string& filename,
 
       // Insert vertices if pure odometry file
       Key key1 = (*f)->key<1>(), key2 = (*f)->key<2>();
-      if (!initial->exists(key1)) initial->insert(key1, Pose2());
-      if (!initial->exists(key2))
+      if (!initial->exists(key1)) {
+        initial->insert(key1, Pose2());
+      }
+
+      if (!initial->exists(key2)) {
         initial->insert(key2, initial->at<Pose2>(key1) * (*f)->measured());
+      }
     } else if (auto m = parseBearingRange(is, tag)) {
       Key key1 = m->key1(), key2 = m->key2();
       BearingRange2D br = m->measured();
@@ -401,7 +431,10 @@ GraphAndValues load2D(const std::string& filename,
           key1, key2, br, m->noiseModel());
 
       // Insert poses or points if they do not exist yet
-      if (!initial->exists(key1)) initial->insert(key1, Pose2());
+      if (!initial->exists(key1)) {
+        initial->insert(key1, Pose2());
+      }
+
       if (!initial->exists(key2)) {
         Pose2 pose = initial->at<Pose2>(key1);
         Point2 local = br.bearing() * Point2(br.range(), 0);
@@ -455,7 +488,9 @@ void save2D(const NonlinearFactorGraph& graph,
   Matrix3 RR = R.transpose() * R;
   for (auto f : graph) {
     auto factor = boost::dynamic_pointer_cast<BetweenFactor<Pose2>>(f);
-    if (!factor) continue;
+    if (!factor) {
+      continue;
+    }
 
     const Pose2 pose = factor->measured().inverse();
     stream << "EDGE2 " << factor->key<2>() << " " << factor->key<1>() << " " << pose.x()
@@ -622,8 +657,9 @@ std::optional<std::pair<size_t, Pose3>> parseVertexPose3(std::istream& is,
     Quaternion q;
     is >> id >> x >> y >> z >> q;
     return std::make_pair(id, Pose3(q, {x, y, z}));
-  } else
+  } else {
     return std::nullopt;
+  }
 }
 
 template <>
@@ -640,8 +676,9 @@ std::optional<std::pair<size_t, Point3>> parseVertexPoint3(std::istream& is,
     double x, y, z;
     is >> id >> x >> y >> z;
     return std::make_pair(id, Point3(x, y, z));
-  } else
+  } else {
     return std::nullopt;
+  }
 }
 
 template <>
@@ -653,11 +690,12 @@ std::map<size_t, Point3> parseVariables<Point3>(const std::string& filename,
 /* ************************************************************************* */
 // Parse a symmetric covariance matrix (onlyupper-triangular part is stored)
 std::istream& operator>>(std::istream& is, Matrix6& m) {
-  for (size_t i = 0; i < 6; i++)
+  for (size_t i = 0; i < 6; i++) {
     for (size_t j = i; j < 6; j++) {
       is >> m(i, j);
       m(j, i) = m(i, j);
     }
+  }
 
   return is;
 }
@@ -701,12 +739,16 @@ struct ParseMeasurement<Pose3> {
   // The actual parser
   std::optional<BinaryMeasurement<Pose3>> operator()(std::istream& is,
                                                      const std::string& tag) {
-    if (tag != "EDGE3" && tag != "EDGE_SE3:QUAT") return std::nullopt;
+    if (tag != "EDGE3" && tag != "EDGE_SE3:QUAT") {
+      return std::nullopt;
+    }
 
     // parse ids and optionally filter
     size_t id1, id2;
     is >> id1 >> id2;
-    if (maxIndex && (id1 > maxIndex || id2 > maxIndex)) return std::nullopt;
+    if (maxIndex && (id1 > maxIndex || id2 > maxIndex)) {
+      return std::nullopt;
+    }
 
     Matrix6 m;
     if (tag == "EDGE3") {
@@ -715,7 +757,9 @@ struct ParseMeasurement<Pose3> {
       is >> x >> y >> z >> R >> m;
       Pose3 T12(R, {x, y, z});
       //  optionally add noise
-      if (sampler) T12 = T12.retract(sampler->sample());
+      if (sampler) {
+        T12 = T12.retract(sampler->sample());
+      }
 
       auto model = noiseModel::Gaussian::Information(m);
       auto robust_model = createRobustNoiseModel(model, kernelFunctionType);
@@ -728,7 +772,9 @@ struct ParseMeasurement<Pose3> {
 
       Pose3 T12(q, {x, y, z});
       //  optionally add noise
-      if (sampler) T12 = T12.retract(sampler->sample());
+      if (sampler) {
+        T12 = T12.retract(sampler->sample());
+      }
 
       // g2o's EDGE_SE3:QUAT stores information/precision of Pose3 in t,R order,
       // unlike GTSAM:
@@ -744,8 +790,9 @@ struct ParseMeasurement<Pose3> {
       auto robust_model = createRobustNoiseModel(model, kernelFunctionType);
 
       return BinaryMeasurement<Pose3>(id1, id2, T12, robust_model);
-    } else
+    } else {
       return std::nullopt;
+    }
   }
 };
 
@@ -767,10 +814,12 @@ std::vector<BinaryMeasurement<Pose3>> parseMeasurements(
 // Extract Rot3 measurement from Pose3 measurement
 static BinaryMeasurement<Rot3> convert(const BinaryMeasurement<Pose3>& p) {
   auto gaussian = boost::dynamic_pointer_cast<noiseModel::Gaussian>(p.noiseModel());
-  if (!gaussian)
+  if (!gaussian) {
     throw std::invalid_argument(
         "parseMeasurements<Rot3> can only convert Pose3 measurements "
         "with Gaussian noise models.");
+  }
+
   const Matrix6 M = gaussian->covariance();
   return BinaryMeasurement<Rot3>(
       p.key1(),
@@ -787,7 +836,10 @@ std::vector<BinaryMeasurement<Rot3>> parseMeasurements(
   auto poses = parseMeasurements<Pose3>(filename, model, maxIndex);
   std::vector<BinaryMeasurement<Rot3>> result;
   result.reserve(poses.size());
-  for (const auto& p : poses) result.push_back(convert(p));
+  for (const auto& p : poses) {
+    result.push_back(convert(p));
+  }
+
   return result;
 }
 
@@ -869,7 +921,10 @@ GraphAndValues readG2owithLmks(const std::string& g2oFile,
   // reading file for landmark estimates and landmark edges (gtsam4.0.3
   // slam/dataset.cpp)
   std::ifstream is(g2oFile.c_str());
-  if (!is) throw std::invalid_argument("cannot find file " + g2oFile);
+  if (!is) {
+    throw std::invalid_argument("cannot find file " + g2oFile);
+  }
+
   std::string tag;
 
   Key id1, id2;

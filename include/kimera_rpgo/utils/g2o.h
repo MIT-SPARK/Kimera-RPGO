@@ -52,9 +52,9 @@ std::vector<BinaryMeasurement<T>> parseMeasurements(
     size_t maxIndex = 0);
 
 /// Return type for auxiliary functions
-typedef std::pair<size_t, Pose2> IndexedPose;
-typedef std::pair<size_t, Point2> IndexedLandmark;
-typedef std::pair<std::pair<size_t, size_t>, Pose2> IndexedEdge;
+using IndexedPose = std::pair<size_t, Pose2>;
+using IndexedLandmark = std::pair<size_t, Point2>;
+using IndexedEdge = std::pair<std::pair<size_t, size_t>, Pose2>;
 
 /**
  * Parse TORO/G2O vertex "id x y yaw"

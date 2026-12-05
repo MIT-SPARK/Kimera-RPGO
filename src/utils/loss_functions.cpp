@@ -1,8 +1,6 @@
 #include "kimera_rpgo/utils/loss_functions.h"
 
-namespace gtsam {
-namespace noiseModel {
-namespace mEstimator {
+namespace gtsam::noiseModel::mEstimator {
 
 /* ************************************************************************* */
 // Truncated L2
@@ -40,7 +38,10 @@ void TruncatedL2::print(const std::string& s = "") const {
 
 bool TruncatedL2::equals(const Base& expected, double tol) const {
   const TruncatedL2* p = dynamic_cast<const TruncatedL2*>(&expected);
-  if (p == nullptr) return false;
+  if (p == nullptr) {
+    return false;
+  }
+
   return std::abs(k_ - p->k_) < tol;
 }
 
@@ -79,7 +80,10 @@ void MaxConsensus::print(const std::string& s = "") const {
 
 bool MaxConsensus::equals(const Base& expected, double tol) const {
   const MaxConsensus* p = dynamic_cast<const MaxConsensus*>(&expected);
-  if (p == nullptr) return false;
+  if (p == nullptr) {
+    return false;
+  }
+
   return std::abs(k_ - p->k_) < tol;
 }
 
@@ -87,6 +91,4 @@ MaxConsensus::shared_ptr MaxConsensus::Create(double k, const ReweightScheme rew
   return shared_ptr(new MaxConsensus(k, reweight));
 }
 
-}  // namespace mEstimator
-}  // namespace noiseModel
-}  // namespace gtsam
+}  // namespace gtsam::noiseModel::mEstimator

@@ -144,7 +144,10 @@ struct PoseWithCovariance : Pose {
     out.covariance_matrix = Ha * covariance_matrix * Ha.transpose() +
                             Hb * other_casted->covariance_matrix * Hb.transpose();
 
-    if (!rotation_info || !other_casted->rotation_info) out.rotation_info = false;
+    if (!rotation_info || !other_casted->rotation_info) {
+      out.rotation_info = false;
+    }
+
     return std::make_unique<PoseWithCovariance>(out);
   }
 
@@ -154,7 +157,10 @@ struct PoseWithCovariance : Pose {
     PoseWithCovariance<T> out;
     out.pose = pose.inverse();
     out.covariance_matrix = covariance_matrix;
-    if (!rotation_info) out.rotation_info = false;
+    if (!rotation_info) {
+      out.rotation_info = false;
+    }
+
     return std::make_unique<PoseWithCovariance>(out);
   }
 
@@ -178,15 +184,12 @@ struct PoseWithCovariance : Pose {
       other_casted->pose.between(pose, Ha, Hb);  // returns between in a frame
       out.covariance_matrix =
           covariance_matrix - Ha * other_casted->covariance_matrix * Ha.transpose();
-
-      //// Check if positive semidef
-      // Eigen::LLT<Eigen::MatrixXd> lltCovar2(out.covariance_matrix);
-      // if (lltCovar2.info() == Eigen::NumericalIssue) {
-      //  std::cout << "Warning: Covariance matrix between two poses not PSD\n";
-      //}
     }
 
-    if (!rotation_info || !other_casted->rotation_info) out.rotation_info = false;
+    if (!rotation_info || !other_casted->rotation_info) {
+      out.rotation_info = false;
+    }
+
     return std::make_unique<PoseWithCovariance>(out);
   }
 
@@ -265,7 +268,10 @@ struct PoseWithNode : Pose {
     out.pose = pose.compose(other_casted->pose);
     out.node = node + other_casted->node;
 
-    if (!rotation_info || !other_casted->rotation_info) out.rotation_info = false;
+    if (!rotation_info || !other_casted->rotation_info) {
+      out.rotation_info = false;
+    }
+
     return std::make_unique<PoseWithNode>(out);
   }
 
@@ -277,7 +283,10 @@ struct PoseWithNode : Pose {
     out.pose = pose.inverse();
     out.node = node;
 
-    if (!rotation_info) out.rotation_info = false;
+    if (!rotation_info) {
+      out.rotation_info = false;
+    }
+
     return std::make_unique<PoseWithNode>(out);
   }
 
@@ -290,7 +299,10 @@ struct PoseWithNode : Pose {
 
     out.node = abs(other_casted->node - node);
 
-    if (!rotation_info || !other_casted->rotation_info) out.rotation_info = false;
+    if (!rotation_info || !other_casted->rotation_info) {
+      out.rotation_info = false;
+    }
+
     return std::make_unique<PoseWithNode>(out);
   }
 
@@ -303,7 +315,10 @@ struct PoseWithNode : Pose {
 
   double avg_rot_norm() const {
     // calculate mahalanobis norm
-    if (!rotation_info) return 0;
+    if (!rotation_info) {
+      return 0;
+    }
+
     gtsam::Vector log = T::Logmap(pose);
     const int r_dim = getRotationDim<T>();
     return std::sqrt(log.head(r_dim).transpose() * log.head(r_dim)) / node;

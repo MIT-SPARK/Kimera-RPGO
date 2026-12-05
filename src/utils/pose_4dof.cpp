@@ -22,8 +22,6 @@
 #include "gtsam/base/OptionalJacobian.h"
 #include "gtsam/base/Vector.h"
 
-using namespace std;
-
 namespace gtsam {
 
 /* ************************************************************************* */
@@ -69,9 +67,9 @@ Pose4DoF::Pose4DoF(const Pose3& pose) {
 
 /* ************************************************************************* */
 void Pose4DoF::print(const std::string& s) const {
-  cout << s << "(" << T_.x() << ", " << T_.y() << ", " << z_ << ", ";
-  cout << T_.theta() << ", " << pitch_ << ", " << roll_ << ")\n";
-  cout << "R: " << rotation() << endl;
+  std::cout << s << "(" << T_.x() << ", " << T_.y() << ", " << z_ << ", ";
+  std::cout << T_.theta() << ", " << pitch_ << ", " << roll_ << ")\n";
+  std::cout << "R: " << rotation() << std::endl;
 }
 
 /* ************************************************************************* */
@@ -86,6 +84,7 @@ Pose4DoF Pose4DoF::inverse(OptionalJacobian<4, 4> H1) const {
   if (!H1) {
     return Pose4DoF(T_.inverse(), -z_);
   }
+
   OptionalJacobian<3, 3>::Jacobian H3x3;
   // TODO(kartikarcot): Could not use reference to a view into H1 and reuse
   // memory Eigen::Ref<Eigen::Matrix<double, 3, 3>> H3x3 =
@@ -103,7 +102,9 @@ Pose4DoF Pose4DoF::inverse(OptionalJacobian<4, 4> H1) const {
 Pose4DoF Pose4DoF::compose(const Pose4DoF& p2,
                            OptionalJacobian<4, 4> H1,
                            OptionalJacobian<4, 4> H2) const {
-  if (!H1 && !H2) return Pose4DoF(pose().compose(p2.pose()));
+  if (!H1 && !H2) {
+    return Pose4DoF(pose().compose(p2.pose()));
+  }
 
   // TODO(kartikarcot): Could not use reference to a view into H1 and reuse
   // memory
@@ -116,7 +117,11 @@ Pose4DoF Pose4DoF::compose(const Pose4DoF& p2,
     H1_.topRightCorner(2, 1) = H3x3.topRightCorner(2, 1);
     *H1 = H1_;
   }
-  if (H2) *H2 = I_4x4;
+
+  if (H2) {
+    *H2 = I_4x4;
+  }
+
   return result;
 }
 
@@ -124,7 +129,9 @@ Pose4DoF Pose4DoF::compose(const Pose4DoF& p2,
 Pose4DoF Pose4DoF::between(const Pose4DoF& p2,
                            OptionalJacobian<4, 4> H1,
                            OptionalJacobian<4, 4> H2) const {
-  if (!H1 && !H2) return Pose4DoF(T_.between(p2.T_), p2.z_ - z_);
+  if (!H1 && !H2) {
+    return Pose4DoF(T_.between(p2.T_), p2.z_ - z_);
+  }
 
   OptionalJacobian<3, 3>::Jacobian H3x3_1, H3x3_2;
   Pose4DoF result(T_.between(p2.T_, H3x3_1, H3x3_2), p2.z_ - z_);
@@ -136,7 +143,11 @@ Pose4DoF Pose4DoF::between(const Pose4DoF& p2,
     H1->row(2) << 0.0, 0.0, -1.0, 0.0;
     H1->row(3) << 0.0, 0.0, 0.0, -1.0;
   }
-  if (H2) *H2 = I_4x4;
+
+  if (H2) {
+    *H2 = I_4x4;
+  }
+
   return result;
 }
 
@@ -155,10 +166,10 @@ Point3 Pose4DoF::transformTo(const Point3& point,
 
   // NOTE(hlim) The Jacobian of the 4DoF factor is computed as:
   // H matrix = -t + [R^T (p - t)] × (R_p R_r)^T * \theta
-  double cp = cos(pitch());
-  double sp = sin(pitch());
-  double cr = cos(roll());
-  double sr = sin(roll());
+  double cp = std::cos(pitch());
+  double sp = std::sin(pitch());
+  double cr = std::cos(roll());
+  double sr = std::sin(roll());
 
   double RrRpT13 = -sp;
   double RrRpT23 = cp * sr;
@@ -254,6 +265,7 @@ Vector Pose4DoF::Logmap(const Pose4DoF& p) {
   result << pose2(0), pose2(1), p.z(), pose2(2);
   return result;
 }
+
 /* ************************************************************************* */
 
 }  // namespace gtsam

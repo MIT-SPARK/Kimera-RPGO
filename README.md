@@ -54,6 +54,12 @@ This replaces `optimizer_params`, GTSAM parameter aliases, and the
 by `solver_config.use_gnc`, independently of its settings. Rebuild downstream
 libraries after updating; configuration layouts have changed.
 
+`rpgo_config.h`, `solver/solver_config.h`, and `pcm/pcm_config.h` provide
+configuration declarations without GTSAM implementation headers. Include GTSAM
+graph and geometry definitions explicitly where they are used. RPGO stores its
+operational state behind a private implementation; rebuild downstream libraries
+after updating.
+
 ## Experiment
 Simple example is given in `experiments/simple_example.py`
 For example, using a nonlinear least squres solver simply do

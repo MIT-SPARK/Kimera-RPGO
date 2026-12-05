@@ -1,6 +1,8 @@
 #include "kimera_rpgo/solver/solver.h"
 
-#include <fstream>
+#include <gtsam/nonlinear/NonlinearFactorGraph.h>
+#include <gtsam/nonlinear/Values.h>
+
 #include <iostream>
 
 namespace kimera_rpgo {

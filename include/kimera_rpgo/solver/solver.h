@@ -1,27 +1,20 @@
 #pragma once
-#include <gtsam/nonlinear/NonlinearFactorGraph.h>
-#include <gtsam/nonlinear/Values.h>
-
-#include <chrono>
-#include <functional>
 #include <set>
-#include <string>
 #include <vector>
 
 #include "kimera_rpgo/solver/solver_config.h"
+#include "kimera_rpgo/solver/solver_types.h"
+
+namespace gtsam {
+class NonlinearFactorGraph;
+class Values;
+}  // namespace gtsam
 
 namespace kimera_rpgo {
 
-struct SolverLog {
-  size_t num_variables;
-  size_t num_factors;
-  std::chrono::milliseconds elapsed;
-  void print() const;
-};
-
 class Solver {
  public:
-  using IterationCallback = std::function<void(size_t, double, double)>;
+  using IterationCallback = kimera_rpgo::IterationCallback;
 
   Solver(const SolverConfig& config);
   virtual ~Solver();
@@ -32,7 +25,7 @@ class Solver {
 
   void clear();
 
-  const SolverLog& getLog() { return log_; }
+  const SolverLog& getLog() const { return log_; }
 
   void setKnownInliers(const std::set<size_t>& indices) { known_inliers_ = indices; }
 
@@ -49,12 +42,11 @@ class Solver {
                                  const gtsam::Values& initial,
                                  std::vector<double>& weights) = 0;
 
- protected:
   SolverLog log_;
   SolverConfig config_;
   std::set<size_t> known_inliers_;
   std::set<size_t> corrupted_odom_indices_;
-  std::function<void(size_t, double, double)> iter_callback_;
+  IterationCallback iter_callback_;
 };
 
 }  // namespace kimera_rpgo

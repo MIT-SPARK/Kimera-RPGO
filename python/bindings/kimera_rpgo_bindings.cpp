@@ -6,7 +6,6 @@
 #include <sstream>
 #include <string>
 
-#include "kimera_rpgo/pcm/pcm.h"
 #include "kimera_rpgo/rpgo.h"
 #include "kimera_rpgo/utils/loss_functions.h"
 

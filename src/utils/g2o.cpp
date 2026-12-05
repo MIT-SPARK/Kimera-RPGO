@@ -1,6 +1,18 @@
 #include "kimera_rpgo/utils/g2o.h"
 
+#include <gtsam/geometry/Cal3Bundler.h>
+#include <gtsam/geometry/PinholeCamera.h>
 #include <gtsam/linear/Sampler.h>
+#include <gtsam/nonlinear/GaussNewtonOptimizer.h>
+#include <gtsam/nonlinear/Marginals.h>
+#include <gtsam/sam/BearingRangeFactor.h>
+#include <gtsam/sfm/SfmData.h>
+#include <gtsam/slam/BetweenFactor.h>
+#include <gtsam_unstable/slam/PoseToPointFactor.h>
+
+#include <cmath>
+#include <ctime>
+#include <fstream>
 
 #include "kimera_rpgo/utils/loss_functions.h"
 #define LINESIZE 81920

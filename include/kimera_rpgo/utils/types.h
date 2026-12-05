@@ -1,5 +1,5 @@
 #pragma once
-#include <ostream>
+#include <iosfwd>
 
 namespace kimera_rpgo {
 enum class LossType { LS, HUBER, GM, TUKEY, TLS };

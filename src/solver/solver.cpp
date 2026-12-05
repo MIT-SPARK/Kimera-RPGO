@@ -18,23 +18,25 @@ void SolverLog::print() const {
 
 Solver::Solver(const SolverConfig& config) : config_(config) {}
 
-Solver::~Solver() {}
+Solver::~Solver() = default;
 
 void Solver::clear() {
   corrupted_odom_indices_.clear();
   known_inliers_.clear();
+  log_ = {};
 }
 
 gtsam::Values Solver::solve(const NonlinearFactorGraph& factors,
                             const Values& initial,
                             std::vector<double>& weights) {
-  log_.num_variables = initial.size();
-  log_.num_factors = factors.size();
-  auto start = std::chrono::system_clock::now();
+  log_ = {};
+  auto start = std::chrono::steady_clock::now();
 
   // Figure out better way to handle logging iteration errors
   const auto results = optimize(factors, initial, weights);
-  auto end = std::chrono::system_clock::now();
+  auto end = std::chrono::steady_clock::now();
+  log_.num_variables = initial.size();
+  log_.num_factors = factors.size();
   log_.elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
   return results;
 }

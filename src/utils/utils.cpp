@@ -38,15 +38,35 @@ using std::endl;
 using std::fstream;
 using std::invalid_argument;
 
+std::vector<size_t> g2oEdgeIndices(const NonlinearFactorGraph& graph) {
+  std::vector<size_t> indices;
+  for (size_t i = 0; i < graph.size(); ++i) {
+    const auto& factor = graph[i];
+    if (factor_is_underlying_type<BetweenFactor<Pose2>>(factor) ||
+        factor_is_underlying_type<BetweenFactor<Pose3>>(factor) ||
+        factor_is_underlying_type<PoseToPointFactor<Pose2, Point2>>(factor)) {
+      indices.push_back(i);
+    }
+  }
+
+  return indices;
+}
+
 void saveG2o(const NonlinearFactorGraph& graph,
              const Values& estimate,
              const std::string& filename) {
   fstream stream(filename.c_str(), fstream::out);
+  if (!stream) {
+    throw std::runtime_error("Cannot open G2O output: " + filename);
+  }
 
   // save 2D poses
   for (const auto& key_value : estimate) {
     auto p = dynamic_cast<const GenericValue<Pose2>*>(&key_value.value);
-    if (!p) continue;
+    if (!p) {
+      continue;
+    }
+
     const Pose2& pose = p->value();
     stream << "VERTEX_SE2 " << key_value.key << " " << pose.x() << " " << pose.y()
            << " " << pose.theta() << endl;
@@ -55,7 +75,10 @@ void saveG2o(const NonlinearFactorGraph& graph,
   // save 3D poses
   for (const auto& key_value : estimate) {
     auto p = dynamic_cast<const GenericValue<Pose3>*>(&key_value.value);
-    if (!p) continue;
+    if (!p) {
+      continue;
+    }
+
     const Pose3& pose = p->value();
     const Point3 t = pose.translation();
     const auto q = pose.rotation().toQuaternion();
@@ -67,7 +90,10 @@ void saveG2o(const NonlinearFactorGraph& graph,
   // save 2D landmarks
   for (const auto& key_value : estimate) {
     auto p = dynamic_cast<const GenericValue<Point2>*>(&key_value.value);
-    if (!p) continue;
+    if (!p) {
+      continue;
+    }
+
     const Point2& point = p->value();
     stream << "VERTEX_XY " << key_value.key << " " << point.x() << " " << point.y()
            << endl;
@@ -76,7 +102,10 @@ void saveG2o(const NonlinearFactorGraph& graph,
   // save 3D landmarks
   for (const auto& key_value : estimate) {
     auto p = dynamic_cast<const GenericValue<Point3>*>(&key_value.value);
-    if (!p) continue;
+    if (!p) {
+      continue;
+    }
+
     const Point3& point = p->value();
     stream << "VERTEX_TRACKXYZ " << key_value.key << " " << point.x() << " "
            << point.y() << " " << point.z() << endl;
@@ -182,6 +211,9 @@ void saveG2o(const NonlinearFactorGraph& graph,
   }
 
   stream.close();
+  if (!stream) {
+    throw std::runtime_error("Failed writing G2O output: " + filename);
+  }
 }
 
 }  // namespace kimera_rpgo

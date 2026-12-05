@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <utility>
 
 #include "kimera_rpgo/pcm/pcm.h"
 #include "kimera_rpgo/solver/gnc_solver.h"
@@ -14,7 +15,38 @@ using json = nlohmann::json;
 
 namespace kimera_rpgo {
 
-struct Rpgo::Impl {
+class Rpgo::Impl {
+ public:
+  Impl(const RpgoConfig& config, bool print_config);
+
+  void clear();
+
+  void loadG2o(const std::string& g2o, bool is_3d);
+
+  void addFactors(const gtsam::NonlinearFactorGraph& factors);
+
+  void addValues(const gtsam::Values& values);
+
+  void fixFirstPose(bool is_3d);
+
+  void setKnownInliers(std::set<size_t> indices);
+
+  void setCorruptedOdom(size_t index);
+
+  void run();
+
+  void writeResult(const std::string& output_g2o) const;
+
+  void writeLog(const std::string& output_json) const;
+
+  const gtsam::Values& getResult() const;
+  const gtsam::NonlinearFactorGraph& getFactors() const;
+  const std::vector<double>& getInlierWeights() const;
+  const SolverLog& getSolverLog() const;
+  const RpgoLog& getLog() const;
+  void setIterationCallback(const IterationCallback& callback);
+
+ private:
   std::unique_ptr<Solver> solver_;
   std::unique_ptr<Pcm> pcm_;
 
@@ -75,166 +107,157 @@ std::ostream& operator<<(std::ostream& os, const RpgoConfig& config) {
   return os;
 }
 
-Rpgo::Rpgo(const RpgoConfig& config, bool print_config)
-    : impl_(std::make_unique<Impl>()) {
-  impl_->config_ = config;
+Rpgo::Impl::Impl(const RpgoConfig& config, bool print_config) : config_(config) {
   if (print_config) {
-    std::cout << impl_->config_;
+    std::cout << config_;
   }
 
-  switch (impl_->config_.solver_type) {
+  switch (config_.solver_type) {
     case RpgoConfig::SolverType::LEAST_SQUARES:
-      if (impl_->config_.solver_config.use_gnc) {
-        impl_->solver_ = std::make_unique<GncSolver>(impl_->config_.solver_config);
+      if (config_.solver_config.use_gnc) {
+        solver_ = std::make_unique<GncSolver>(config_.solver_config);
       } else {
-        impl_->solver_ =
-            std::make_unique<LeastSquaresSolver>(impl_->config_.solver_config);
+        solver_ = std::make_unique<LeastSquaresSolver>(config_.solver_config);
       }
 
       break;
     case RpgoConfig::SolverType::GRADIENT:
-      if (impl_->config_.solver_config.use_gnc) {
+      if (config_.solver_config.use_gnc) {
         throw std::invalid_argument("Cannot run GNC with gradient descent");
       }
 
-      impl_->solver_ = std::make_unique<GradientSolver>(impl_->config_.solver_config);
+      solver_ = std::make_unique<GradientSolver>(config_.solver_config);
       break;
     default:
       throw std::invalid_argument("Unexpected Solver type");
       break;
   }
 
-  if (impl_->config_.use_pcm) {
-    impl_->pcm_ = std::make_unique<Pcm>(impl_->config_.pcm_config);
+  if (config_.use_pcm) {
+    pcm_ = std::make_unique<Pcm>(config_.pcm_config);
   }
 }
 
-Rpgo::~Rpgo() = default;
+void Rpgo::Impl::clear() {
+  corrupted_odom_factors_.clear();
+  initial_ = gtsam::Values();
+  factors_ = gtsam::NonlinearFactorGraph();
+  result_ = gtsam::Values();
+  inlier_weights_.clear();
 
-void Rpgo::clear() {
-  impl_->corrupted_odom_factors_.clear();
-  impl_->initial_ = gtsam::Values();
-  impl_->factors_ = gtsam::NonlinearFactorGraph();
-  impl_->result_ = gtsam::Values();
-  impl_->inlier_weights_.clear();
-
-  impl_->solver_->clear();
-  impl_->log_ = RpgoLog();
+  solver_->clear();
+  log_ = RpgoLog();
 }
 
-void Rpgo::loadG2o(const std::string& g2o, bool is_3d) {
+void Rpgo::Impl::loadG2o(const std::string& g2o, bool is_3d) {
   // Load g2o
-  const auto& graph_values = gtsam::readG2owithLmks(
-      g2o, is_3d, impl_->config_.loss_type, impl_->config_.loss_threshold_c);
-  impl_->factors_ = *graph_values.first;
-  impl_->initial_ = *graph_values.second;
+  const auto& graph_values =
+      gtsam::readG2owithLmks(g2o, is_3d, config_.loss_type, config_.loss_threshold_c);
+  factors_ = *graph_values.first;
+  initial_ = *graph_values.second;
 }
 
-void Rpgo::addFactors(const gtsam::NonlinearFactorGraph& factors) {
-  impl_->factors_.add(factors);
+void Rpgo::Impl::addFactors(const gtsam::NonlinearFactorGraph& factors) {
+  factors_.add(factors);
 }
 
-void Rpgo::addValues(const gtsam::Values& values) {
+void Rpgo::Impl::addValues(const gtsam::Values& values) {
   for (const auto& key_value : values) {
-    if (impl_->initial_.exists(key_value.key)) {
+    if (initial_.exists(key_value.key)) {
       continue;
     }
 
-    impl_->initial_.insert(key_value.key, key_value.value);
+    initial_.insert(key_value.key, key_value.value);
 
     // TODO(Yun): interpolate then add?
-    impl_->result_.insert(key_value.key, key_value.value);
+    result_.insert(key_value.key, key_value.value);
   }
 }
 
-void Rpgo::fixFirstPose(bool is_3d) {
-  auto first_key = impl_->initial_.keys().front();
+void Rpgo::Impl::fixFirstPose(bool is_3d) {
+  auto first_key = initial_.keys().front();
   if (is_3d) {
-    impl_->factors_.add(gtsam::PriorFactor<gtsam::Pose3>(
+    factors_.add(gtsam::PriorFactor<gtsam::Pose3>(
         first_key,
-        impl_->initial_.at<gtsam::Pose3>(first_key),
+        initial_.at<gtsam::Pose3>(first_key),
         gtsam::noiseModel::Isotropic::Precision(6, 1.0e+4)));
   } else {
-    impl_->factors_.add(gtsam::PriorFactor<gtsam::Pose2>(
+    factors_.add(gtsam::PriorFactor<gtsam::Pose2>(
         first_key,
-        impl_->initial_.at<gtsam::Pose2>(first_key),
+        initial_.at<gtsam::Pose2>(first_key),
         gtsam::noiseModel::Isotropic::Precision(3, 1.0e+4)));
   }
 }
 
-void Rpgo::setKnownInliers(std::set<size_t> inliers) {
-  impl_->inlier_factors_ = inliers;
+void Rpgo::Impl::setKnownInliers(std::set<size_t> inliers) {
+  inlier_factors_ = std::move(inliers);
 }
 
-void Rpgo::setCorruptedOdom(size_t index) {
-  impl_->corrupted_odom_factors_.insert(index);
+void Rpgo::Impl::setCorruptedOdom(size_t index) {
+  corrupted_odom_factors_.insert(index);
 }
 
-void Rpgo::run() {
+void Rpgo::Impl::run() {
   // Call solver to optimize and update result
-  impl_->log_.num_variables = impl_->initial_.size();
-  impl_->log_.num_factors = impl_->factors_.size();
+  log_.num_variables = initial_.size();
+  log_.num_factors = factors_.size();
 
-  gtsam::NonlinearFactorGraph consistent_factors = impl_->factors_;
+  gtsam::NonlinearFactorGraph consistent_factors = factors_;
 
   auto start = std::chrono::system_clock::now();
-  if (impl_->config_.use_pcm) {
-    impl_->pcm_->processBatch(impl_->factors_, impl_->corrupted_odom_factors_);
-    consistent_factors = impl_->pcm_->getInlierGraph();
+  if (config_.use_pcm) {
+    pcm_->processBatch(factors_, corrupted_odom_factors_);
+    consistent_factors = pcm_->getInlierGraph();
     // TODO(Yun) hacky. Cleaner way to "initialize" after PCM?
-    auto temp_solver = LeastSquaresSolver(impl_->config_.solver_config);
+    auto temp_solver = LeastSquaresSolver(config_.solver_config);
     std::vector<double> temp_weights;
-    impl_->initial_ =
-        temp_solver.solve(consistent_factors, impl_->initial_, temp_weights);
+    initial_ = temp_solver.solve(consistent_factors, initial_, temp_weights);
   }
 
   std::vector<double> solver_inlier_weights;
-  impl_->solver_->setCorruptedOdom(impl_->corrupted_odom_factors_);
-  impl_->solver_->setKnownInliers(impl_->inlier_factors_);
-  impl_->result_ =
-      impl_->solver_->solve(consistent_factors, impl_->initial_, solver_inlier_weights);
+  solver_->setCorruptedOdom(corrupted_odom_factors_);
+  solver_->setKnownInliers(inlier_factors_);
+  result_ = solver_->solve(consistent_factors, initial_, solver_inlier_weights);
 
   // Construct proper weights (accounting for PCM)
-  if (impl_->config_.use_pcm) {
-    auto pcm_inliers = impl_->pcm_->getInlierIndices();
-    impl_->inlier_weights_ = std::vector<double>(impl_->factors_.size(), 0);
+  if (config_.use_pcm) {
+    auto pcm_inliers = pcm_->getInlierIndices();
+    inlier_weights_ = std::vector<double>(factors_.size(), 0);
     for (size_t i = 0; i < pcm_inliers.size(); i++) {
       auto idx = pcm_inliers[i];
-      impl_->inlier_weights_[idx] = solver_inlier_weights[i];
+      inlier_weights_[idx] = solver_inlier_weights[i];
     }
   } else {
-    impl_->inlier_weights_ = solver_inlier_weights;
+    inlier_weights_ = solver_inlier_weights;
   }
 
   auto end = std::chrono::system_clock::now();
-  impl_->log_.elapsed =
-      std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-  if (impl_->config_.print_summary) {
+  log_.elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+  if (config_.print_summary) {
     size_t num_inliers = 0;
-    for (const auto& inlier : impl_->inlier_weights_) {
+    for (const auto& inlier : inlier_weights_) {
       if (inlier > 0.5) {
         num_inliers++;
       }
     }
 
-    std::cout << "Optimized in " << impl_->log_.elapsed.count() << "(ms). "
-              << impl_->factors_.size() << " total factors with " << num_inliers
-              << " inliers\n";
+    std::cout << "Optimized in " << log_.elapsed.count() << "(ms). " << factors_.size()
+              << " total factors with " << num_inliers << " inliers\n";
   }
 }
 
-void Rpgo::writeResult(const std::string& output_g2o) const {
+void Rpgo::Impl::writeResult(const std::string& output_g2o) const {
   // Save result to g2o
-  saveG2o(impl_->factors_, impl_->result_, output_g2o);
+  saveG2o(factors_, result_, output_g2o);
 }
 
-void Rpgo::writeLog(const std::string& output_json) const {
-  const auto& solver_log = impl_->solver_->getLog();
+void Rpgo::Impl::writeLog(const std::string& output_json) const {
+  const auto& solver_log = solver_->getLog();
   json log;
 
-  log["#variables"] = impl_->log_.num_variables;
-  log["#factors"] = impl_->log_.num_factors;
-  log["elapsed_ms"] = impl_->log_.elapsed.count();
+  log["#variables"] = log_.num_variables;
+  log["#factors"] = log_.num_factors;
+  log["elapsed_ms"] = log_.elapsed.count();
   log["#solver_ariables"] = solver_log.num_variables;
   log["#solver_factors"] = solver_log.num_factors;
   log["solver_elapsed_ms"] = solver_log.elapsed.count();
@@ -243,20 +266,71 @@ void Rpgo::writeLog(const std::string& output_json) const {
   file << log;
 }
 
-const gtsam::Values& Rpgo::getResult() const { return impl_->result_; }
+const gtsam::Values& Rpgo::Impl::getResult() const { return result_; }
 
-const gtsam::NonlinearFactorGraph& Rpgo::getFactors() const { return impl_->factors_; }
+const gtsam::NonlinearFactorGraph& Rpgo::Impl::getFactors() const { return factors_; }
 
-const std::vector<double>& Rpgo::getInlierWeights() const {
-  return impl_->inlier_weights_;
+const std::vector<double>& Rpgo::Impl::getInlierWeights() const {
+  return inlier_weights_;
 }
 
-const SolverLog& Rpgo::getSolverLog() const { return impl_->solver_->getLog(); }
+const SolverLog& Rpgo::Impl::getSolverLog() const { return solver_->getLog(); }
 
-const RpgoLog& Rpgo::getLog() const { return impl_->log_; }
+const RpgoLog& Rpgo::Impl::getLog() const { return log_; }
+
+void Rpgo::Impl::setIterationCallback(const IterationCallback& callback) {
+  solver_->setIterationCallback(callback);
+}
+
+Rpgo::Rpgo(const RpgoConfig& config, bool print_config)
+    : impl_(std::make_unique<Impl>(config, print_config)) {}
+
+Rpgo::~Rpgo() = default;
+
+void Rpgo::clear() { impl_->clear(); }
+
+void Rpgo::loadG2o(const std::string& g2o, bool is_3d) { impl_->loadG2o(g2o, is_3d); }
+
+void Rpgo::addFactors(const gtsam::NonlinearFactorGraph& factors) {
+  impl_->addFactors(factors);
+}
+
+void Rpgo::addValues(const gtsam::Values& values) { impl_->addValues(values); }
+
+void Rpgo::fixFirstPose(bool is_3d) { impl_->fixFirstPose(is_3d); }
+
+void Rpgo::setKnownInliers(std::set<size_t> indices) {
+  impl_->setKnownInliers(std::move(indices));
+}
+
+void Rpgo::setCorruptedOdom(size_t index) { impl_->setCorruptedOdom(index); }
+
+void Rpgo::run() { impl_->run(); }
+
+void Rpgo::writeResult(const std::string& output_g2o) const {
+  impl_->writeResult(output_g2o);
+}
+
+void Rpgo::writeLog(const std::string& output_json) const {
+  impl_->writeLog(output_json);
+}
+
+const gtsam::Values& Rpgo::getResult() const { return impl_->getResult(); }
+
+const gtsam::NonlinearFactorGraph& Rpgo::getFactors() const {
+  return impl_->getFactors();
+}
+
+const std::vector<double>& Rpgo::getInlierWeights() const {
+  return impl_->getInlierWeights();
+}
+
+const SolverLog& Rpgo::getSolverLog() const { return impl_->getSolverLog(); }
+
+const RpgoLog& Rpgo::getLog() const { return impl_->getLog(); }
 
 void Rpgo::setIterationCallback(const IterationCallback& callback) {
-  impl_->solver_->setIterationCallback(callback);
+  impl_->setIterationCallback(callback);
 }
 
 }  // namespace kimera_rpgo

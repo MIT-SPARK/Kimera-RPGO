@@ -52,13 +52,11 @@ gradient solver. `GradientOption::GRADIENT` is unsupported; use the default
 This replaces `optimizer_params`, GTSAM parameter aliases, and the
 `set*Params*` methods. Assign values directly in C++ and Python. GNC is enabled
 by `solver_config.use_gnc`, independently of its settings. Rebuild downstream
-libraries after updating; configuration layouts have changed.
+libraries after updating; public class layouts have changed.
 
 `rpgo_config.h`, `solver/solver_config.h`, and `pcm/pcm_config.h` provide
 configuration declarations without GTSAM implementation headers. Include GTSAM
-graph and geometry definitions explicitly where they are used. RPGO stores its
-operational state behind a private implementation; rebuild downstream libraries
-after updating.
+graph and geometry definitions explicitly where they are used.
 
 ## Experiment
 Simple example is given in `experiments/simple_example.py`

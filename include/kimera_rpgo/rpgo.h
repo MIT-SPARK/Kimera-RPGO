@@ -57,7 +57,7 @@ class Rpgo {
   void setIterationCallback(const IterationCallback& callback);
 
  private:
-  struct Impl;
+  class Impl;
   std::unique_ptr<Impl> impl_;
 };
 

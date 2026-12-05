@@ -8,8 +8,6 @@
 
 namespace kimera_rpgo {
 
-using gtsam::GaussNewtonParams;
-using gtsam::LevenbergMarquardtParams;
 using gtsam::NonlinearFactorGraph;
 using gtsam::Values;
 
@@ -42,8 +40,8 @@ GncOpt<InnerParams> makeOptimizer(const InnerParams& inner,
   }
 
   if (!inliers.empty()) {
-    params.setKnownInliers(
-        gtsam::FastVector<size_t>(inliers.begin(), inliers.end()));
+    const gtsam::FastVector<size_t> indices(inliers.begin(), inliers.end());
+    params.setKnownInliers(indices);
   }
 
   GncOpt<InnerParams> optimizer(factors, initial, params);
@@ -72,13 +70,10 @@ gtsam::Values GncSolver::optimize(const FactorGraph& factors,
   const auto inliers = findInliers(factors);
   switch (config_.least_squares_option) {
     case SolverConfig::LeastSquaresOption::GN: {
-      auto optimizer = makeOptimizer<GaussNewtonParams>(
-          detail::makeParams(
-              config_.gauss_newton, config_.verbosity, iter_callback_),
-          config_.gnc_params,
-          factors,
-          initial,
-          inliers);
+      const auto params = detail::makeParams(
+          config_.gauss_newton, config_.verbosity, iter_callback_);
+      auto optimizer =
+          makeOptimizer(params, config_.gnc_params, factors, initial, inliers);
 
       auto result = optimizer.optimize();
       auto vec_weights = optimizer.getWeights();
@@ -89,13 +84,10 @@ gtsam::Values GncSolver::optimize(const FactorGraph& factors,
     }
 
     case SolverConfig::LeastSquaresOption::LM: {
-      auto optimizer = makeOptimizer<LevenbergMarquardtParams>(
-          detail::makeParams(
-              config_.levenberg_marquardt, config_.verbosity, iter_callback_),
-          config_.gnc_params,
-          factors,
-          initial,
-          inliers);
+      const auto params = detail::makeParams(
+          config_.levenberg_marquardt, config_.verbosity, iter_callback_);
+      auto optimizer =
+          makeOptimizer(params, config_.gnc_params, factors, initial, inliers);
       auto result = optimizer.optimize();
       auto vec_weights = optimizer.getWeights();
       weights = std::vector<double>(vec_weights.data(),

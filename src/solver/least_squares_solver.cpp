@@ -28,27 +28,28 @@ gtsam::Values LeastSquaresSolver::optimize(const NonlinearFactorGraph& graph,
                                            std::vector<double>& weights) {
   std::unique_ptr<NonlinearOptimizer> optimizer;
   switch (config_.least_squares_option) {
-    case SolverConfig::LeastSquaresOption::GN:
-      optimizer = std::make_unique<GaussNewtonOptimizer>(
-          graph,
-          init,
-          detail::makeParams(
-              config_.gauss_newton, config_.verbosity, iter_callback_));
+    case SolverConfig::LeastSquaresOption::GN: {
+      const auto params = detail::makeParams(
+          config_.gauss_newton, config_.verbosity, iter_callback_);
+      optimizer = std::make_unique<GaussNewtonOptimizer>(graph, init, params);
       break;
-    case SolverConfig::LeastSquaresOption::LM:
-      optimizer = std::make_unique<LevenbergMarquardtOptimizer>(
-          graph,
-          init,
-          detail::makeParams(
-              config_.levenberg_marquardt, config_.verbosity, iter_callback_));
+    }
+
+    case SolverConfig::LeastSquaresOption::LM: {
+      const auto params = detail::makeParams(
+          config_.levenberg_marquardt, config_.verbosity, iter_callback_);
+      optimizer =
+          std::make_unique<LevenbergMarquardtOptimizer>(graph, init, params);
       break;
-    case SolverConfig::LeastSquaresOption::DOGLEG:
-      optimizer = std::make_unique<DoglegOptimizer>(
-          graph,
-          init,
-          detail::makeParams(
-              config_.dogleg, config_.verbosity, iter_callback_));
+    }
+
+    case SolverConfig::LeastSquaresOption::DOGLEG: {
+      const auto params =
+          detail::makeParams(config_.dogleg, config_.verbosity, iter_callback_);
+      optimizer = std::make_unique<DoglegOptimizer>(graph, init, params);
       break;
+    }
+
     default:
       throw std::invalid_argument("Unexpected Least Squares option");
   }

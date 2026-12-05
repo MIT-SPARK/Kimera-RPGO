@@ -31,7 +31,7 @@ class Rpgo {
 
   void clear();
 
-  //! Replace the input and clear results and graph-specific factor indices.
+  //! Loading clears results, known inliers, and corrupted odometry indices.
   void loadG2o(const std::string& g2o, bool is_3d);
 
   void addFactors(const gtsam::NonlinearFactorGraph& factors);
@@ -46,10 +46,10 @@ class Rpgo {
 
   void run();
 
-  //! Save a result; nonempty input requires a successful run.
+  //! Requires a successful run for nonempty input.
   void writeResult(const std::string& output_g2o) const;
 
-  //! Save run statistics and weights in serialized G2O edge order.
+  //! Log statistics with edge_weights aligned to the edges in writeResult().
   void writeLog(const std::string& output_json) const;
 
   //! Results are cleared when input changes or a run fails.

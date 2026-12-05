@@ -38,13 +38,6 @@ To run with GNC (Graduated Non-Convexity) with some inlier probability (0.7)
 python experiments/simple_example.py <input-g2o> <output-g2o> -nls -g 0.7
 ```
 
-### Saving results
-
-After `run()` succeeds, use `writeResult()` to save the optimized graph and `writeLog()` to save its summary and `edge_weights`.
-Weights follow the order of edges in the saved G2O file; priors and unsupported factors are omitted, and PCM-rejected edges have zero weight.
-Changing the input or a failed run clears the previous result; `edge_weights` is null until another run succeeds, and saving a nonempty graph requires a result for that input.
-Saving an empty graph and log is supported before input arrives, with `edge_weights` set to an empty array.
-
 ## Solver configuration
 
 To configure RPGO, fill out the section(s) of the `SolverConfig` struct corresponding to your choice of solver:

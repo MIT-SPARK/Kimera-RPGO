@@ -37,3 +37,27 @@ To run with GNC (Graduated Non-Convexity) with some inlier probability (0.7)
 ```bash
 python experiments/simple_example.py <input-g2o> <output-g2o> -nls -g 0.7
 ```
+
+## Solver configuration
+
+To configure RPGO, fill out the section(s) of the `SolverConfig` struct corresponding to your choice of solver:
+```cpp
+#include <kimera_rpgo/rpgo.h>
+
+kimera_rpgo::RpgoConfig config;
+config.solver_config.least_squares_option = kimera_rpgo::LeastSquaresOption::LM;
+config.solver_config.levenberg_marquardt.optimizer.max_iterations = 200;
+config.solver_config.levenberg_marquardt.lambda_initial = 1e-4;
+config.solver_config.use_gnc = true;
+config.solver_config.gnc_params.inlier_probability = 0.7;
+kimera_rpgo::Rpgo optimizer(config);
+```
+
+Select GN, LM, or Dogleg with `solver_config.least_squares_option` and configure `gauss_newton`, `levenberg_marquardt`, or `dogleg`, respectively.
+For conjugate gradient, set `RpgoConfig::solver_type` to `RpgoConfig::SolverType::GRADIENT` and configure `solver_config.gradient`.
+
+> :warning:**Warning**<br>
+> GNC only supports second-order solvers (primarily Gauss-Newton and Levenberg-Marquardt) and only TLS or GM losses.
+
+> :warning:**Warning**<br>
+> The only first-order solver that is supported currently is `GradientOption::CONJUGATE`.

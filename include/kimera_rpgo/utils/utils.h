@@ -1,8 +1,10 @@
 #pragma once
-#include <gtsam/nonlinear/NonlinearFactorGraph.h>
-#include <gtsam/nonlinear/Values.h>
-
 #include <string>
+namespace gtsam {
+class NonlinearFactorGraph;
+class Values;
+}  // namespace gtsam
+
 namespace kimera_rpgo {
 
 template <typename T, typename Ptr>

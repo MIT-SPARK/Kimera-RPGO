@@ -1,44 +1,28 @@
 #pragma once
 
-#include <gtsam/nonlinear/NonlinearFactorGraph.h>
-#include <gtsam/nonlinear/Values.h>
-
+#include <chrono>
+#include <cstddef>
+#include <memory>
+#include <set>
 #include <string>
+#include <vector>
 
-#include "kimera_rpgo/pcm/pcm.h"
-#include "kimera_rpgo/solver/solver.h"
-#include "kimera_rpgo/utils/types.h"
+#include "kimera_rpgo/rpgo_config.h"
+#include "kimera_rpgo/solver/solver_types.h"
+
+namespace gtsam {
+class NonlinearFactorGraph;
+class Values;
+}  // namespace gtsam
 
 namespace kimera_rpgo {
 
 struct RpgoLog {
-  size_t num_variables;
-  size_t num_factors;
+  size_t num_variables = 0;
+  size_t num_factors = 0;
 
-  std::chrono::milliseconds elapsed;
+  std::chrono::milliseconds elapsed{0};
 };
-
-struct RpgoConfig {
-  enum class SolverType {
-    LEAST_SQUARES,
-    GRADIENT
-  } solver_type = SolverType::LEAST_SQUARES;
-
-  bool use_pcm = false;
-
-  SolverConfig solver_config;
-  PcmConfig pcm_config;
-
-  LossType loss_type = LossType::LS;
-  double loss_threshold_c = 0.0;  // For loss_type
-
-  bool print_summary = true;
-  void print() const;
-};
-
-std::ostream& operator<<(std::ostream& os, const RpgoConfig::SolverType& type);
-
-std::ostream& operator<<(std::ostream& os, const RpgoConfig& config);
 
 class Rpgo {
  public:
@@ -65,38 +49,16 @@ class Rpgo {
 
   void writeLog(const std::string& output_json) const;
 
-  const gtsam::Values& getResult() const { return result_; }
-
-  const gtsam::NonlinearFactorGraph& getFactors() const { return factors_; }
-
-  const std::vector<double>& getInlierWeights() const {
-    return inlier_weights_;
-  }
-
-  const SolverLog& getSolverLog() const { return solver_->getLog(); }
-
-  const RpgoLog& getLog() const { return log_; }
-
-  void setIterationCallback(const Solver::IterationCallback& callback) {
-    solver_->setIterationCallback(callback);
-  }
+  const gtsam::Values& getResult() const;
+  const gtsam::NonlinearFactorGraph& getFactors() const;
+  const std::vector<double>& getInlierWeights() const;
+  const SolverLog& getSolverLog() const;
+  const RpgoLog& getLog() const;
+  void setIterationCallback(const IterationCallback& callback);
 
  private:
-  std::unique_ptr<Solver> solver_;
-  std::unique_ptr<Pcm> pcm_;
-
-  std::set<size_t> inlier_factors_;
-
-  std::set<size_t> corrupted_odom_factors_;
-
-  gtsam::Values initial_;
-  gtsam::NonlinearFactorGraph factors_;
-
-  gtsam::Values result_;
-  std::vector<double> inlier_weights_;
-
-  RpgoConfig config_;
-  RpgoLog log_;
+  class Impl;
+  std::unique_ptr<Impl> impl_;
 };
 
 }  // namespace kimera_rpgo

@@ -1,35 +1,31 @@
 #include "kimera_rpgo/solver/gnc_solver.h"
 
-#include <gtsam/nonlinear/DoglegOptimizer.h>
 #include <gtsam/nonlinear/GaussNewtonOptimizer.h>
 #include <gtsam/nonlinear/GncOptimizer.h>
 #include <gtsam/nonlinear/LevenbergMarquardtOptimizer.h>
 
+#include "gtsam_config.h"
+
 namespace kimera_rpgo {
 
-using gtsam::GaussNewtonParams;
-using gtsam::LevenbergMarquardtParams;
 using gtsam::NonlinearFactorGraph;
 using gtsam::Values;
 
-using IndexVector = gtsam::FastVector<size_t>;
+using IndexVector = std::vector<size_t>;
+
+namespace {
 
 template <typename InnerParams>
 using GncOpt = gtsam::GncOptimizer<gtsam::GncParams<InnerParams>>;
 
 template <typename InnerParams>
-GncOpt<InnerParams> makeOptimizer(const OptimizerParams* base,
-                                  const ::kimera_rpgo::GncParams& config,
-                                  const NonlinearFactorGraph& factors,
-                                  const Values& initial,
-                                  const IndexVector& inliers) {
+GncOpt<InnerParams> makeGnc(const InnerParams& inner,
+                            const ::kimera_rpgo::GncParams& config,
+                            const NonlinearFactorGraph& factors,
+                            const Values& init,
+                            const IndexVector& inliers) {
   using Params = gtsam::GncParams<InnerParams>;
-  const auto derived = dynamic_cast<const InnerParams*>(base);
-  if (!derived) {
-    throw std::invalid_argument("Optimizer option and param mismatch");
-  }
-
-  Params params(*derived);
+  Params params(inner);
   params.setMaxIterations(config.max_iterations);
   params.setMuStep(config.mu_step);
   switch (config.robust_cost) {
@@ -40,15 +36,15 @@ GncOpt<InnerParams> makeOptimizer(const OptimizerParams* base,
       params.lossType = gtsam::GM;
       break;
     default:
-      std::invalid_argument("GNC only supports TLS and GM");
-      break;
+      throw std::invalid_argument("GNC only supports TLS and GM");
   }
 
   if (!inliers.empty()) {
-    params.setKnownInliers(inliers);
+    const gtsam::FastVector<size_t> indices(inliers.begin(), inliers.end());
+    params.setKnownInliers(indices);
   }
 
-  GncOpt<InnerParams> optimizer(factors, initial, params);
+  GncOpt<InnerParams> optimizer(factors, init, params);
   if (config.barc_sq > 0) {
     optimizer.setInlierCostThresholds(config.barc_sq);
   } else {
@@ -58,24 +54,25 @@ GncOpt<InnerParams> makeOptimizer(const OptimizerParams* base,
   return optimizer;
 }
 
-GncSolver::GncSolver(const SolverConfig& config)
-    : Solver(config), config_(config) {
-  if (!config.gnc_params) {
+}  // namespace
+
+GncSolver::GncSolver(const SolverConfig& config) : Solver(config) {
+  if (!config.use_gnc) {
     throw std::runtime_error("GNC Params not set...");
   }
 }
 
-GncSolver::~GncSolver() {}
+GncSolver::~GncSolver() = default;
 
 gtsam::Values GncSolver::optimize(const FactorGraph& factors,
-                                  const Values& initial,
+                                  const Values& init,
                                   std::vector<double>& weights) {
-  const auto base = getBaseParams();
+  const detail::OptimizerContext context{config_.verbosity, iter_callback_};
   const auto inliers = findInliers(factors);
   switch (config_.least_squares_option) {
-    case SolverConfig::LeastSquaresOption::GN: {
-      auto optimizer = makeOptimizer<GaussNewtonParams>(
-          base.get(), *config_.gnc_params, factors, initial, inliers);
+    case LeastSquaresOption::GN: {
+      const auto params = detail::makeParams(config_.gauss_newton, context);
+      auto optimizer = makeGnc(params, config_.gnc_params, factors, init, inliers);
 
       auto result = optimizer.optimize();
       auto vec_weights = optimizer.getWeights();
@@ -84,9 +81,10 @@ gtsam::Values GncSolver::optimize(const FactorGraph& factors,
 
       return result;
     }
-    case SolverConfig::LeastSquaresOption::LM: {
-      auto optimizer = makeOptimizer<LevenbergMarquardtParams>(
-          base.get(), *config_.gnc_params, factors, initial, inliers);
+
+    case LeastSquaresOption::LM: {
+      const auto params = detail::makeParams(config_.levenberg_marquardt, context);
+      auto optimizer = makeGnc(params, config_.gnc_params, factors, init, inliers);
       auto result = optimizer.optimize();
       auto vec_weights = optimizer.getWeights();
       weights = std::vector<double>(vec_weights.data(),
@@ -94,6 +92,7 @@ gtsam::Values GncSolver::optimize(const FactorGraph& factors,
 
       return result;
     }
+
     default:
       throw std::invalid_argument("Unexpected Least Squares option for GNC");
   }
@@ -107,7 +106,7 @@ IndexVector GncSolver::findInliers(const FactorGraph& factors) const {
       continue;
     }
 
-    if (!config_.gnc_params->fix_odom) {
+    if (!config_.gnc_params.fix_odom) {
       continue;
     }
 

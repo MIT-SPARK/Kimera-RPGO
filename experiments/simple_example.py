@@ -36,13 +36,11 @@ def main():
 
     if args.gradient_descent:
         config.solver_type = kimera_rpgo.SolverType.GRADIENT
-        config.solver_config.loadDefaultGradientConfig()
     else:
         config.solver_type = kimera_rpgo.SolverType.LEAST_SQUARES
-        config.solver_config.loadDefaultLeastSquaresConfig()
 
     if args.gnc_alpha < 1.0 and args.gnc_alpha > 0.0:
-        config.use_gnc = True
+        config.solver_config.use_gnc = True
         config.solver_config.gnc_params.inlier_probability = args.gnc_alpha
 
     config.solver_config.verbosity = args.verbosity

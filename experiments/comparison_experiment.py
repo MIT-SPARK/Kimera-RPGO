@@ -53,13 +53,13 @@ class ComparisonExperimentConfig:
                 config = kimera_rpgo.RpgoConfig()
                 if exp_config.solver_type == "least_squares":
                     config.solver_type = kimera_rpgo.SolverType.LEAST_SQUARES
-                    config.solver_config.loadDefaultLeastSquaresConfig()
+                    optimizer = config.solver_config.levenberg_marquardt.optimizer
                 elif exp_config.solver_type == "gradient":
                     config.solver_type = kimera_rpgo.SolverType.GRADIENT
-                    config.solver_config.loadDefaultGradientConfig()
+                    optimizer = config.solver_config.gradient.optimizer
 
                 if exp_config.use_gnc:
-                    config.use_gnc = True
+                    config.solver_config.use_gnc = True
                     config.solver_config.gnc_params.barc_sq = exp_config.gnc_barcsq
                     config.solver_config.gnc_params.robust_cost = (
                         kimera_rpgo.config_utils.cost_from_str(exp_config.gnc_cost)
@@ -70,16 +70,10 @@ class ComparisonExperimentConfig:
                     config.pcm_config.metric_type = kimera_rpgo.PcmMetricType.COVARIANCE
                     # set mahalanobis distance to outlier_threshold below
                 config.loss_type = cost
-                config.solver_config.optimizer_params.maxIterations = (
-                    exp_config.max_iterations
-                )
-                config.solver_config.optimizer_params.relativeErrorTol = (
-                    exp_config.relative_error_tol
-                )
-                config.solver_config.optimizer_params.absoluteErrorTol = (
-                    exp_config.absolute_error_tol
-                )
-                config.solver_config.optimizer_params.errorTol = exp_config.error_tol
+                optimizer.max_iterations = exp_config.max_iterations
+                optimizer.relative_error_tol = exp_config.relative_error_tol
+                optimizer.absolute_error_tol = exp_config.absolute_error_tol
+                optimizer.error_tol = exp_config.error_tol
                 c.rpgo_configs[exp_config.name] = config
         return c
 
@@ -110,7 +104,6 @@ class ComparisonExperiment:
                 continue
             config = kimera_rpgo.RpgoConfig()
             config.solver_type = kimera_rpgo.SolverType.LEAST_SQUARES
-            config.solver_config.loadDefaultLeastSquaresConfig()
             runner = kimera_rpgo.Rpgo(config)
             runner.loadG2o(dataset.no_outlier_g2o, dataset.is_3d)
             runner.fixFirstPose(dataset.is_3d)

@@ -1,7 +1,5 @@
 #pragma once
 
-#include <gtsam/nonlinear/GncParams.h>
-
 #include "kimera_rpgo/solver/solver.h"
 
 namespace kimera_rpgo {
@@ -9,7 +7,7 @@ namespace kimera_rpgo {
 class GncSolver : public Solver {
  public:
   using FactorGraph = gtsam::NonlinearFactorGraph;
-  using InlierIndices = gtsam::FastVector<size_t>;
+  using InlierIndices = std::vector<size_t>;
 
   explicit GncSolver(const SolverConfig& config);
   ~GncSolver();
@@ -20,8 +18,6 @@ class GncSolver : public Solver {
                          std::vector<double>& weights) override;
 
   InlierIndices findInliers(const FactorGraph& graph) const;
-
-  const SolverConfig config_;
 };
 
 }  // namespace kimera_rpgo

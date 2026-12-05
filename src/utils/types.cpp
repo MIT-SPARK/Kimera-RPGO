@@ -1,5 +1,7 @@
 #include "kimera_rpgo/utils/types.h"
 
+#include <ostream>
+
 namespace kimera_rpgo {
 std::ostream& operator<<(std::ostream& os, const LossType& type) {
   switch (type) {
@@ -19,6 +21,7 @@ std::ostream& operator<<(std::ostream& os, const LossType& type) {
       os << "Truncated-Quadratic-Loss";
       break;
   }
+
   return os;
 }
 

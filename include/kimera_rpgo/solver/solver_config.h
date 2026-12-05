@@ -2,27 +2,53 @@
 
 #include <cstddef>
 #include <iosfwd>
-#include <memory>
 
 #include "kimera_rpgo/utils/types.h"
 
-namespace gtsam {
-class NonlinearOptimizerParams;
-class GaussNewtonParams;
-class LevenbergMarquardtParams;
-class DoglegParams;
-}  // namespace gtsam
-
 namespace kimera_rpgo {
-using OptimizerParams = gtsam::NonlinearOptimizerParams;
-using GaussNewtonParams = gtsam::GaussNewtonParams;
-using LevenbergMarquardtParams = gtsam::LevenbergMarquardtParams;
-using DoglegParams = gtsam::DoglegParams;
+
+struct OptimizerConfig {
+  size_t max_iterations = 100;
+  double relative_error_tol = 1e-5;
+  double absolute_error_tol = 1e-5;
+  double error_tol = 0.0;
+
+  void validate() const;
+};
+
+struct GaussNewtonConfig {
+  OptimizerConfig optimizer;
+};
+
+struct LevenbergMarquardtConfig {
+  OptimizerConfig optimizer;
+  double lambda_initial = 1e-5;
+  double lambda_factor = 10.0;
+  double lambda_upper_bound = 1e5;
+  double lambda_lower_bound = 0.0;
+  double min_model_fidelity = 1e-3;
+  bool diagonal_damping = false;
+  bool use_fixed_lambda_factor = true;
+  double min_diagonal = 1e-6;
+  double max_diagonal = 1e32;
+
+  void validate() const;
+};
+
+struct DoglegConfig {
+  OptimizerConfig optimizer;
+  double delta_initial = 1.0;
+
+  void validate() const;
+};
+
+struct GradientConfig {
+  OptimizerConfig optimizer{1000, 1e-5, 1e-5, 0.0};
+};
 
 struct GncParams {
-  using Ptr = std::shared_ptr<GncParams>;
   double barc_sq = 0;
-  // If barc_sq is not set to valid value, default to using inlier probability
+  //! A nonpositive barc_sq selects inlier_probability instead.
   double inlier_probability = 0.7;
   double mu_step = 1.4;
   size_t max_iterations = 100;
@@ -32,39 +58,26 @@ struct GncParams {
 
 struct SolverConfig {
   int verbosity = 0;
-  enum class LeastSquaresOption {
-    GN,
-    LM,
-    DOGLEG
-  } least_squares_option = LeastSquaresOption::LM;
+  enum class LeastSquaresOption { GN, LM, DOGLEG };
+  enum class GradientOption { GRADIENT, CONJUGATE };
 
-  enum class GradientOption {
-    GRADIENT,
-    CONJUGATE
-  } gradient_option = GradientOption::CONJUGATE;
-
-  std::shared_ptr<OptimizerParams> optimizer_params;
-
-  GncParams::Ptr gnc_params;
-
-  void setLeastSquaresParams(std::shared_ptr<OptimizerParams> params);
-  void setLeastSquaresParamsDefault();
-  void setGradientParams(std::shared_ptr<OptimizerParams> params);
-  void setGradientParamsDefault();
-
-  void setGncParamsDefault();
-  void setGncParams(const GncParams& gnc_params);
+  LeastSquaresOption least_squares_option = LeastSquaresOption::LM;
+  GradientOption gradient_option = GradientOption::CONJUGATE;
+  GaussNewtonConfig gauss_newton;
+  LevenbergMarquardtConfig levenberg_marquardt;
+  DoglegConfig dogleg;
+  GradientConfig gradient;
+  bool use_gnc = false;
+  GncParams gnc_params;
 };
 
-std::ostream& operator<<(std::ostream& os,
-                         const SolverConfig::LeastSquaresOption& option);
+using LeastSquaresOption = SolverConfig::LeastSquaresOption;
+using GradientOption = SolverConfig::GradientOption;
 
-std::ostream& operator<<(std::ostream& os,
-                         const SolverConfig::GradientOption& option);
-
-std::ostream& operator<<(std::ostream& os, const OptimizerParams& params);
-
+std::ostream& operator<<(std::ostream& os, LeastSquaresOption option);
+std::ostream& operator<<(std::ostream& os, GradientOption option);
+std::ostream& operator<<(std::ostream& os, const OptimizerConfig& config);
 std::ostream& operator<<(std::ostream& os, const GncParams& params);
-
 std::ostream& operator<<(std::ostream& os, const SolverConfig& config);
+
 }  // namespace kimera_rpgo

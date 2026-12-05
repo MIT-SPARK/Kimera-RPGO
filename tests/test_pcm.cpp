@@ -1,5 +1,9 @@
 #include <CppUnitLite/TestHarness.h>
+#include <gtsam/geometry/Pose2.h>
+#include <gtsam/geometry/Pose3.h>
 #include <gtsam/inference/Symbol.h>
+#include <gtsam/nonlinear/NonlinearFactorGraph.h>
+#include <gtsam/nonlinear/Values.h>
 
 #include <memory>
 #include <random>
@@ -16,7 +20,6 @@ using namespace kimera_rpgo;
 TEST(RpgoPcm2D, NodeMetric) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.setLeastSquaresParamsDefault();
   config.use_pcm = true;
   config.pcm_config.metric_type = PcmConfig::MetricType::NODE;
 
@@ -32,17 +35,16 @@ TEST(RpgoPcm2D, NodeMetric) {
 
   EXPECT_EQ(result.size(), size_t(10));
   EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose2(), result.at<gtsam::Pose2>(0)));
-  EXPECT_TRUE(gtsam::assert_equal(
-      gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
-      result.at<gtsam::Pose2>(9),
-      1.0e-05));
+  EXPECT_TRUE(
+      gtsam::assert_equal(gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
+                          result.at<gtsam::Pose2>(9),
+                          1.0e-05));
 }
 
 /* ************************************************************************* */
 TEST(RpgoPcm2D, CovarMetric) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.setLeastSquaresParamsDefault();
   config.use_pcm = true;
   config.pcm_config.metric_type = PcmConfig::MetricType::COVARIANCE;
 
@@ -58,17 +60,16 @@ TEST(RpgoPcm2D, CovarMetric) {
 
   EXPECT_EQ(result.size(), size_t(10));
   EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose2(), result.at<gtsam::Pose2>(0)));
-  EXPECT_TRUE(gtsam::assert_equal(
-      gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
-      result.at<gtsam::Pose2>(9),
-      1.0e-05));
+  EXPECT_TRUE(
+      gtsam::assert_equal(gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
+                          result.at<gtsam::Pose2>(9),
+                          1.0e-05));
 }
 
 /* ************************************************************************* */
 TEST(RpgoPcm3D, NodeMetric) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.setLeastSquaresParamsDefault();
   config.use_pcm = true;
   config.pcm_config.metric_type = PcmConfig::MetricType::NODE;
 
@@ -85,8 +86,7 @@ TEST(RpgoPcm3D, NodeMetric) {
   gtsam::Key key0 = gtsam::Symbol('d', 0);
   gtsam::Key key9 = gtsam::Symbol('d', 9);
   EXPECT_EQ(result.size(), size_t(10));
-  EXPECT_TRUE(
-      gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
+  EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
   EXPECT_TRUE(gtsam::assert_equal(
       gtsam::Pose3(gtsam::Rot3(0, 1, 0, 0), gtsam::Point3(9, 0.09, -0.09)),
       result.at<gtsam::Pose3>(key9),
@@ -97,7 +97,6 @@ TEST(RpgoPcm3D, NodeMetric) {
 TEST(RpgoPcm3D, CovarMetric) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.setLeastSquaresParamsDefault();
   config.use_pcm = true;
   config.pcm_config.metric_type = PcmConfig::MetricType::COVARIANCE;
 
@@ -114,8 +113,7 @@ TEST(RpgoPcm3D, CovarMetric) {
   gtsam::Key key0 = gtsam::Symbol('d', 0);
   gtsam::Key key9 = gtsam::Symbol('d', 9);
   EXPECT_EQ(result.size(), size_t(10));
-  EXPECT_TRUE(
-      gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
+  EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
   EXPECT_TRUE(gtsam::assert_equal(
       gtsam::Pose3(gtsam::Rot3(0, 1, 0, 0), gtsam::Point3(9, 0.09, -0.09)),
       result.at<gtsam::Pose3>(key9),

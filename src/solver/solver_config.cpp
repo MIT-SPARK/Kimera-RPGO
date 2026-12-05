@@ -1,101 +1,48 @@
 #include "kimera_rpgo/solver/solver_config.h"
 
-#include <gtsam/nonlinear/DoglegOptimizer.h>
-#include <gtsam/nonlinear/GaussNewtonOptimizer.h>
-#include <gtsam/nonlinear/LevenbergMarquardtParams.h>
-#include <gtsam/nonlinear/NonlinearOptimizerParams.h>
-
+#include <cmath>
+#include <ostream>
 #include <stdexcept>
 
 namespace kimera_rpgo {
 
-void SolverConfig::setLeastSquaresParams(
-    std::shared_ptr<OptimizerParams> params) {
-  // Try cast to GN, LM, or Dogleg
-  auto gn_params = std::dynamic_pointer_cast<GaussNewtonParams>(params);
-  if (gn_params) {
-    least_squares_option = SolverConfig::LeastSquaresOption::GN;
-    optimizer_params = params;
-    return;
-  }
-
-  auto lm_params = std::dynamic_pointer_cast<LevenbergMarquardtParams>(params);
-  if (lm_params) {
-    least_squares_option = SolverConfig::LeastSquaresOption::LM;
-    optimizer_params = params;
-    return;
-  }
-
-  auto dogleg_params = std::dynamic_pointer_cast<DoglegParams>(params);
-  if (dogleg_params) {
-    least_squares_option = SolverConfig::LeastSquaresOption::DOGLEG;
-    optimizer_params = params;
-    return;
-  }
-
-  throw std::invalid_argument("Unexpected optimizer params");
-}
-
-void SolverConfig::setGradientParams(std::shared_ptr<OptimizerParams> params) {
-  // Currently only supports conjugate gradient descent
-  gradient_option = SolverConfig::GradientOption::CONJUGATE;
-  optimizer_params = params;
-}
-
-void SolverConfig::setLeastSquaresParamsDefault() {
-  switch (least_squares_option) {
-    case SolverConfig::LeastSquaresOption::GN:
-      optimizer_params = std::make_shared<GaussNewtonParams>();
-      break;
-    case SolverConfig::LeastSquaresOption::LM:
-      optimizer_params = std::make_shared<LevenbergMarquardtParams>();
-      break;
-    case SolverConfig::LeastSquaresOption::DOGLEG:
-      optimizer_params = std::make_shared<DoglegParams>();
-      break;
-    default:
-      throw std::invalid_argument("Unexpected least square solver type");
-      break;
+void OptimizerConfig::validate() const {
+  if (!std::isfinite(relative_error_tol) || relative_error_tol < 0 ||
+      !std::isfinite(absolute_error_tol) || absolute_error_tol < 0 ||
+      !std::isfinite(error_tol) || error_tol < 0) {
+    throw std::invalid_argument("Invalid optimizer tolerances");
   }
 }
 
-void SolverConfig::setGradientParamsDefault() {
-  switch (gradient_option) {
-    case SolverConfig::GradientOption::GRADIENT:
-      // GRADIENT option not exposed as of Jan 2025
-      // https://github.com/borglab/gtsam/blob/develop/gtsam/nonlinear/NonlinearConjugateGradientOptimizer.h#L200
-      throw std::invalid_argument("Only conjugate gradient supported");
-      break;
-    case SolverConfig::GradientOption::CONJUGATE:
-      optimizer_params = std::make_shared<OptimizerParams>();
-      break;
-    default:
-      throw std::invalid_argument("Unexpected gradient solver type");
-      break;
+void LevenbergMarquardtConfig::validate() const {
+  optimizer.validate();
+  if (!std::isfinite(lambda_initial) || lambda_initial <= 0 ||
+      !std::isfinite(lambda_factor) || lambda_factor <= 1 ||
+      !std::isfinite(lambda_lower_bound) || lambda_lower_bound < 0 ||
+      !std::isfinite(lambda_upper_bound) || lambda_upper_bound < lambda_initial ||
+      lambda_lower_bound > lambda_initial || !std::isfinite(min_model_fidelity) ||
+      min_model_fidelity < 0 || !std::isfinite(min_diagonal) || min_diagonal <= 0 ||
+      !std::isfinite(max_diagonal) || max_diagonal < min_diagonal) {
+    throw std::invalid_argument("Invalid Levenberg-Marquardt configuration");
   }
-
-  // Increase max iterations
-  optimizer_params->maxIterations = 1000;
 }
 
-void SolverConfig::setGncParamsDefault() {
-  gnc_params = std::make_shared<GncParams>();
+void DoglegConfig::validate() const {
+  optimizer.validate();
+  if (!std::isfinite(delta_initial) || delta_initial <= 0) {
+    throw std::invalid_argument("Dogleg radius must be positive");
+  }
 }
 
-void SolverConfig::setGncParams(const GncParams& params) {
-  gnc_params = std::make_shared<GncParams>(params);
-}
-
-std::ostream& operator<<(std::ostream& os,
-                         const SolverConfig::LeastSquaresOption& option) {
+std::ostream& operator<<(std::ostream& os, LeastSquaresOption option) {
   switch (option) {
-    case SolverConfig::LeastSquaresOption::GN:
+    case LeastSquaresOption::GN:
       os << "Gauss-Newton";
       break;
-    case SolverConfig::LeastSquaresOption::LM:
+    case LeastSquaresOption::LM:
       os << "Levenberg-Marquardt";
       break;
-    case SolverConfig::LeastSquaresOption::DOGLEG:
+    case LeastSquaresOption::DOGLEG:
       os << "Dogleg";
       break;
   }
@@ -103,13 +50,12 @@ std::ostream& operator<<(std::ostream& os,
   return os;
 }
 
-std::ostream& operator<<(std::ostream& os,
-                         const SolverConfig::GradientOption& option) {
+std::ostream& operator<<(std::ostream& os, GradientOption option) {
   switch (option) {
-    case SolverConfig::GradientOption::GRADIENT:
+    case GradientOption::GRADIENT:
       os << "Gradient-Descent";
       break;
-    case SolverConfig::GradientOption::CONJUGATE:
+    case GradientOption::CONJUGATE:
       os << "Conjugate-Gradient-Descent";
       break;
   }
@@ -117,12 +63,12 @@ std::ostream& operator<<(std::ostream& os,
   return os;
 }
 
-std::ostream& operator<<(std::ostream& os, const OptimizerParams& params) {
-  os << "OptimizerParams:\n";
-  os << "  maxIterations: " << params.maxIterations << "\n";
-  os << "  relativeErrorTol: " << params.relativeErrorTol << "\n";
-  os << "  absoluteErrorTol: " << params.absoluteErrorTol << "\n";
-  os << "  errorTol: " << params.errorTol << "\n";
+std::ostream& operator<<(std::ostream& os, const OptimizerConfig& params) {
+  os << "OptimizerConfig:\n";
+  os << "  max_iterations: " << params.max_iterations << "\n";
+  os << "  relative_error_tol: " << params.relative_error_tol << "\n";
+  os << "  absolute_error_tol: " << params.absolute_error_tol << "\n";
+  os << "  error_tol: " << params.error_tol << "\n";
   return os;
 }
 
@@ -143,7 +89,11 @@ std::ostream& operator<<(std::ostream& os, const GncParams& params) {
 std::ostream& operator<<(std::ostream& os, const SolverConfig& config) {
   os << "least_squares_option: " << config.least_squares_option << "\n";
   os << "gradient_option: " << config.gradient_option << "\n";
-  os << "optimizer_params: \n" << config.optimizer_params << "\n";
+  os << "gauss_newton: \n" << config.gauss_newton.optimizer;
+  os << "levenberg_marquardt: \n" << config.levenberg_marquardt.optimizer;
+  os << "dogleg: \n" << config.dogleg.optimizer;
+  os << "gradient: \n" << config.gradient.optimizer;
+  os << "use_gnc: " << config.use_gnc << "\n";
   os << "gnc_params: \n" << config.gnc_params << "\n";
   return os;
 }

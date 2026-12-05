@@ -1,8 +1,9 @@
 #include <CppUnitLite/TestHarness.h>
+#include <gtsam/geometry/Pose2.h>
+#include <gtsam/geometry/Pose3.h>
 #include <gtsam/inference/Symbol.h>
-#include <gtsam/nonlinear/DoglegOptimizer.h>
-#include <gtsam/nonlinear/GaussNewtonOptimizer.h>
-#include <gtsam/nonlinear/LevenbergMarquardtParams.h>
+#include <gtsam/nonlinear/NonlinearFactorGraph.h>
+#include <gtsam/nonlinear/Values.h>
 
 #include <memory>
 #include <random>
@@ -19,8 +20,7 @@ using namespace kimera_rpgo;
 TEST(RpgoLeastSquares2D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto gn_param = std::make_shared<GaussNewtonParams>();
-  config.solver_config.setLeastSquaresParams(gn_param);
+  config.solver_config.least_squares_option = LeastSquaresOption::GN;
 
   Rpgo test(config);
 
@@ -34,18 +34,17 @@ TEST(RpgoLeastSquares2D, GaussNewton) {
 
   EXPECT_EQ(result.size(), size_t(10));
   EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose2(), result.at<gtsam::Pose2>(0)));
-  EXPECT_TRUE(gtsam::assert_equal(
-      gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
-      result.at<gtsam::Pose2>(9),
-      1.0e-03));
+  EXPECT_TRUE(
+      gtsam::assert_equal(gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
+                          result.at<gtsam::Pose2>(9),
+                          1.0e-03));
 }
 
 /* ************************************************************************* */
 TEST(RpgoLeastSquares2D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto lm_param = std::make_shared<LevenbergMarquardtParams>();
-  config.solver_config.setLeastSquaresParams(lm_param);
+  config.solver_config.least_squares_option = LeastSquaresOption::LM;
 
   Rpgo test(config);
 
@@ -59,18 +58,17 @@ TEST(RpgoLeastSquares2D, LevenbergMarquardt) {
 
   EXPECT_EQ(result.size(), size_t(10));
   EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose2(), result.at<gtsam::Pose2>(0)));
-  EXPECT_TRUE(gtsam::assert_equal(
-      gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
-      result.at<gtsam::Pose2>(9),
-      1.0e-05));
+  EXPECT_TRUE(
+      gtsam::assert_equal(gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
+                          result.at<gtsam::Pose2>(9),
+                          1.0e-05));
 }
 
 /* ************************************************************************* */
 TEST(RpgoLeastSquares2D, Dogleg) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto dogleg_param = std::make_shared<DoglegParams>();
-  config.solver_config.setLeastSquaresParams(dogleg_param);
+  config.solver_config.least_squares_option = LeastSquaresOption::DOGLEG;
 
   Rpgo test(config);
 
@@ -84,18 +82,17 @@ TEST(RpgoLeastSquares2D, Dogleg) {
 
   EXPECT_EQ(result.size(), size_t(10));
   EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose2(), result.at<gtsam::Pose2>(0)));
-  EXPECT_TRUE(gtsam::assert_equal(
-      gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
-      result.at<gtsam::Pose2>(9),
-      1.0e-05));
+  EXPECT_TRUE(
+      gtsam::assert_equal(gtsam::Pose2(gtsam::Rot2(0.1), gtsam::Point2(9, 0.09)),
+                          result.at<gtsam::Pose2>(9),
+                          1.0e-05));
 }
 
 /* ************************************************************************* */
 TEST(RpgoLeastSquares3D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto gn_param = std::make_shared<GaussNewtonParams>();
-  config.solver_config.setLeastSquaresParams(gn_param);
+  config.solver_config.least_squares_option = LeastSquaresOption::GN;
 
   Rpgo test(config);
 
@@ -110,8 +107,7 @@ TEST(RpgoLeastSquares3D, GaussNewton) {
   gtsam::Key key0 = gtsam::Symbol('d', 0);
   gtsam::Key key9 = gtsam::Symbol('d', 9);
   EXPECT_EQ(result.size(), size_t(10));
-  EXPECT_TRUE(
-      gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
+  EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
   EXPECT_TRUE(gtsam::assert_equal(
       gtsam::Pose3(gtsam::Rot3(0, 1, 0, 0), gtsam::Point3(9.0, 0.09, -0.09)),
       result.at<gtsam::Pose3>(key9),
@@ -122,8 +118,7 @@ TEST(RpgoLeastSquares3D, GaussNewton) {
 TEST(RpgoLeastSquares3D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto lm_param = std::make_shared<LevenbergMarquardtParams>();
-  config.solver_config.setLeastSquaresParams(lm_param);
+  config.solver_config.least_squares_option = LeastSquaresOption::LM;
 
   Rpgo test(config);
 
@@ -138,8 +133,7 @@ TEST(RpgoLeastSquares3D, LevenbergMarquardt) {
   gtsam::Key key0 = gtsam::Symbol('d', 0);
   gtsam::Key key9 = gtsam::Symbol('d', 9);
   EXPECT_EQ(result.size(), size_t(10));
-  EXPECT_TRUE(
-      gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
+  EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
   EXPECT_TRUE(gtsam::assert_equal(
       gtsam::Pose3(gtsam::Rot3(0, 1, 0, 0), gtsam::Point3(9.0, 0.09, -0.09)),
       result.at<gtsam::Pose3>(key9),
@@ -150,8 +144,7 @@ TEST(RpgoLeastSquares3D, LevenbergMarquardt) {
 TEST(RpgoLeastSquares3D, Dogleg) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  auto dogleg_param = std::make_shared<DoglegParams>();
-  config.solver_config.setLeastSquaresParams(dogleg_param);
+  config.solver_config.least_squares_option = LeastSquaresOption::DOGLEG;
 
   Rpgo test(config);
 
@@ -166,8 +159,7 @@ TEST(RpgoLeastSquares3D, Dogleg) {
   gtsam::Key key0 = gtsam::Symbol('d', 0);
   gtsam::Key key9 = gtsam::Symbol('d', 9);
   EXPECT_EQ(result.size(), size_t(10));
-  EXPECT_TRUE(
-      gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
+  EXPECT_TRUE(gtsam::assert_equal(gtsam::Pose3(), result.at<gtsam::Pose3>(key0)));
   EXPECT_TRUE(gtsam::assert_equal(
       gtsam::Pose3(gtsam::Rot3(0, 1, 0, 0), gtsam::Point3(9.0, 0.09, -0.09)),
       result.at<gtsam::Pose3>(key9),

@@ -1,6 +1,8 @@
 #include "kimera_rpgo/solver/solver.h"
 
-#include <fstream>
+#include <gtsam/nonlinear/NonlinearFactorGraph.h>
+#include <gtsam/nonlinear/Values.h>
+
 #include <iostream>
 
 namespace kimera_rpgo {
@@ -33,8 +35,7 @@ gtsam::Values Solver::solve(const NonlinearFactorGraph& factors,
   // Figure out better way to handle logging iteration errors
   const auto results = optimize(factors, initial, weights);
   auto end = std::chrono::system_clock::now();
-  log_.elapsed =
-      std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+  log_.elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
   return results;
 }
 

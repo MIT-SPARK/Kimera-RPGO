@@ -4,64 +4,48 @@
 #include <gtsam/nonlinear/GaussNewtonOptimizer.h>
 #include <gtsam/nonlinear/LevenbergMarquardtOptimizer.h>
 
+#include "gtsam_config.h"
 #include "kimera_rpgo/utils/utils.h"
 
 namespace kimera_rpgo {
 
 using gtsam::DoglegOptimizer;
-using gtsam::DoglegParams;
 using gtsam::GaussNewtonOptimizer;
-using gtsam::GaussNewtonParams;
 using gtsam::LevenbergMarquardtOptimizer;
-using gtsam::LevenbergMarquardtParams;
 using gtsam::NoiseModelFactor;
 using gtsam::NonlinearFactorGraph;
 using gtsam::Values;
 
 using gtsam::NonlinearOptimizer;
 
-namespace {
+LeastSquaresSolver::LeastSquaresSolver(const SolverConfig& config) : Solver(config) {}
 
-template <typename Solver, typename Params>
-std::unique_ptr<Solver> makeOpt(const OptimizerParams* base,
-                                const NonlinearFactorGraph& factors,
-                                const Values& initial) {
-  auto derived = dynamic_cast<const Params*>(base);
-  if (!derived) {
-    throw std::runtime_error("Optimizer option and param mismatch");
-  }
-
-  return std::make_unique<Solver>(factors, initial, *derived);
-}
-
-}  // namespace
-
-LeastSquaresSolver::LeastSquaresSolver(const SolverConfig& config)
-    : Solver(config), config_(config) {}
-
-LeastSquaresSolver::~LeastSquaresSolver() {}
+LeastSquaresSolver::~LeastSquaresSolver() = default;
 
 gtsam::Values LeastSquaresSolver::optimize(const NonlinearFactorGraph& graph,
                                            const Values& init,
                                            std::vector<double>& weights) {
-  const auto base = getBaseParams();
-
-  std::cout << "Least squares optimize\n";
+  const detail::OptimizerContext context{config_.verbosity, iter_callback_};
   std::unique_ptr<NonlinearOptimizer> optimizer;
   switch (config_.least_squares_option) {
-    case SolverConfig::LeastSquaresOption::GN:
-      optimizer = makeOpt<GaussNewtonOptimizer, GaussNewtonParams>(
-          base.get(), graph, init);
+    case LeastSquaresOption::GN: {
+      const auto params = detail::makeParams(config_.gauss_newton, context);
+      optimizer = std::make_unique<GaussNewtonOptimizer>(graph, init, params);
       break;
-    case SolverConfig::LeastSquaresOption::LM:
-      optimizer =
-          makeOpt<LevenbergMarquardtOptimizer, LevenbergMarquardtParams>(
-              base.get(), graph, init);
+    }
+
+    case LeastSquaresOption::LM: {
+      const auto params = detail::makeParams(config_.levenberg_marquardt, context);
+      optimizer = std::make_unique<LevenbergMarquardtOptimizer>(graph, init, params);
       break;
-    case SolverConfig::LeastSquaresOption::DOGLEG:
-      optimizer =
-          makeOpt<DoglegOptimizer, DoglegParams>(base.get(), graph, init);
+    }
+
+    case LeastSquaresOption::DOGLEG: {
+      const auto params = detail::makeParams(config_.dogleg, context);
+      optimizer = std::make_unique<DoglegOptimizer>(graph, init, params);
       break;
+    }
+
     default:
       throw std::invalid_argument("Unexpected Least Squares option");
   }

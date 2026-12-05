@@ -15,8 +15,7 @@ using gtsam::Pose2;
 using gtsam::Pose3;
 using gtsam::PoseToPointFactor;
 
-std::ostream& operator<<(std::ostream& os,
-                         const PcmConfig::MaxCliqueMode& mode) {
+std::ostream& operator<<(std::ostream& os, const PcmConfig::MaxCliqueMode& mode) {
   switch (mode) {
     case PcmConfig::MaxCliqueMode::EXACT:
       os << "EXACT\n";
@@ -49,8 +48,7 @@ std::ostream& operator<<(std::ostream& os, const PcmConfig& type) {
     os << "\n  metric_type: COVARIANCE";
     os << "\n    mahalanobis_threshold: " << type.mahalanobis_threshold;
     if (type.odom_check) {
-      os << "\n    odom_mahalanobis_threshold: "
-         << type.odom_mahalanobis_threshold;
+      os << "\n    odom_mahalanobis_threshold: " << type.odom_mahalanobis_threshold;
     }
   }
 
@@ -120,8 +118,7 @@ void Pcm::processIncremental(const NonlinearFactorGraph& /*new_factors*/) {
   std::invalid_argument("Pcm::processIncremental not implemented");
 }
 
-void Pcm::addLoopClosure(const NonlinearFactor::shared_ptr& factor,
-                         size_t index) {
+void Pcm::addLoopClosure(const NonlinearFactor::shared_ptr& factor, size_t index) {
   if (config_.odom_check) {
     if (!checkOdomConsistent(factor)) {
       return;
@@ -162,8 +159,8 @@ void Pcm::addLandmarkMeasurement(const NonlinearFactor::shared_ptr& factor,
   }
 
   for (size_t other_idx = 0; other_idx < idx; ++other_idx) {
-    if (checkLandmarkPairwiseConsistent(
-            factor, landmarks_[ldmk_key].factors[other_idx])) {
+    if (checkLandmarkPairwiseConsistent(factor,
+                                        landmarks_[ldmk_key].factors[other_idx])) {
       new_adj_matrix(idx, other_idx) = 1;
       new_adj_matrix(other_idx, idx) = 1;
     }
@@ -212,12 +209,10 @@ void Pcm::addOdometry(const NonlinearFactor::shared_ptr& factor) {
   }
 
   auto odom_delta = getBetweenFactorPose(factor);
-  current_backbone.poses[curr] =
-      current_backbone.poses.at(prev)->compose(odom_delta);
+  current_backbone.poses[curr] = current_backbone.poses.at(prev)->compose(odom_delta);
 }
 
-Pose::Ptr Pcm::getBetweenFactorPose(
-    const NonlinearFactor::shared_ptr& factor) const {
+Pose::Ptr Pcm::getBetweenFactorPose(const NonlinearFactor::shared_ptr& factor) const {
   if (factor_is_underlying_type<BetweenFactor<Pose3>>(factor)) {
     const auto& between_3d = *factor_pointer_cast<BetweenFactor<Pose3>>(factor);
     if (config_.metric_type == PcmConfig::MetricType::NODE) {
@@ -241,11 +236,9 @@ Pose::Ptr Pcm::getBetweenFactorPose(
   }
 }
 
-Pose::Ptr Pcm::getLandmarkFactorPose(
-    const NonlinearFactor::shared_ptr& factor) const {
+Pose::Ptr Pcm::getLandmarkFactorPose(const NonlinearFactor::shared_ptr& factor) const {
   if (factor_is_underlying_type<PoseToPointFactor<Pose3, Point3>>(factor)) {
-    const auto& ldmk_meas_3d =
-        *factor_pointer_cast<PoseToPointFactor<Pose3>>(factor);
+    const auto& ldmk_meas_3d = *factor_pointer_cast<PoseToPointFactor<Pose3>>(factor);
     if (config_.metric_type == PcmConfig::MetricType::NODE) {
       return std::make_unique<PoseWithNode<Pose3>>(ldmk_meas_3d);
     } else if (config_.metric_type == PcmConfig::MetricType::COVARIANCE) {
@@ -282,13 +275,11 @@ bool Pcm::checkOdomThreshold(const Pose::Ptr& error) const {
   } else if (config_.metric_type == PcmConfig::MetricType::COVARIANCE) {
     if (pose_is_underlying_type<PoseWithCovariance<Pose2>>(error)) {
       auto pose_with_cov = pose_pointer_cast<PoseWithCovariance<Pose2>>(error);
-      return pose_with_cov->mahalanobis_norm() <
-             config_.odom_mahalanobis_threshold;
+      return pose_with_cov->mahalanobis_norm() < config_.odom_mahalanobis_threshold;
     }
 
     auto pose_with_cov = pose_pointer_cast<PoseWithCovariance<Pose3>>(error);
-    return pose_with_cov->mahalanobis_norm() <
-           config_.odom_mahalanobis_threshold;
+    return pose_with_cov->mahalanobis_norm() < config_.odom_mahalanobis_threshold;
   } else {
     std::invalid_argument("Unknown PCM metric type");
     return false;
@@ -320,8 +311,7 @@ bool Pcm::checkThreshold(const Pose::Ptr& error) const {
   }
 }
 
-Pose::Ptr Pcm::getOdomBackbone(const gtsam::Key& key_i,
-                               const gtsam::Key& key_j) const {
+Pose::Ptr Pcm::getOdomBackbone(const gtsam::Key& key_i, const gtsam::Key& key_j) const {
   // Try get odom backbone measurement between i and j
   // Return false if no backbone exists between the two
   auto i_upper = odometry_backbone_.upper_bound(key_i);
@@ -347,9 +337,8 @@ bool Pcm::checkOdomConsistent(const NonlinearFactor::shared_ptr& factor) const {
   return checkThreshold(loop);
 }
 
-bool Pcm::checkPairwiseConsistent(
-    const NonlinearFactor::shared_ptr& factor_ij,
-    const NonlinearFactor::shared_ptr& factor_kl) const {
+bool Pcm::checkPairwiseConsistent(const NonlinearFactor::shared_ptr& factor_ij,
+                                  const NonlinearFactor::shared_ptr& factor_kl) const {
   auto key_i = factor_ij->front();
   auto key_j = factor_ij->back();
   auto key_k = factor_kl->front();
@@ -382,8 +371,7 @@ bool Pcm::checkPairwiseConsistent(
     pkl_lc = pkl_lc->inverse();
   }
 
-  Pose::Ptr loop =
-      pij_lc->compose(pjk_odom)->compose(pkl_lc)->compose(pli_odom);
+  Pose::Ptr loop = pij_lc->compose(pjk_odom)->compose(pkl_lc)->compose(pli_odom);
   return checkThreshold(loop);
 }
 
@@ -439,8 +427,7 @@ void Pcm::findInliers() {
     callMaxClique(ldmk_meas.second.adj_matrix, inlier_indices);
     for (const auto& idx : inlier_indices) {
       ldmk_meas.second.consistent_factors.add(ldmk_meas.second.factors[idx]);
-      ldmk_meas.second.consistent_indices.push_back(
-          ldmk_meas.second.indices[idx]);
+      ldmk_meas.second.consistent_indices.push_back(ldmk_meas.second.indices[idx]);
     }
   }
 }

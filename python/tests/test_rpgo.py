@@ -1,4 +1,4 @@
-"""Result serialization and repeated use of the public RPGO runner."""
+"""Tests for the public Rpgo interface."""
 
 import json
 from pathlib import Path

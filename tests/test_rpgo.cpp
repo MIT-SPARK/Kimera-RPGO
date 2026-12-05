@@ -8,7 +8,7 @@
 namespace kimera_rpgo {
 namespace {
 
-TEST(RpgoLifecycle, InitialValuesAreNotOptimizationResults) {
+TEST(Rpgo, InitialValuesAreNotOptimizationResults) {
   Rpgo optimizer(RpgoConfig{}, false);
   gtsam::Values initial;
   initial.insert(0, gtsam::Pose2(5, 0, 0));
@@ -16,7 +16,7 @@ TEST(RpgoLifecycle, InitialValuesAreNotOptimizationResults) {
   EXPECT_TRUE(optimizer.getResult().empty());
 }
 
-TEST(RpgoLifecycle, LoadingGraphDiscardsKnownInliersFromPreviousInput) {
+TEST(Rpgo, LoadingGraphDiscardsKnownInliersFromPreviousInput) {
   RpgoConfig config;
   config.print_summary = false;
   config.solver_config.use_gnc = true;

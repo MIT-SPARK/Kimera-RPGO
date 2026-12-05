@@ -28,14 +28,14 @@ gtsam::Values LeastSquaresSolver::optimize(const NonlinearFactorGraph& graph,
                                            std::vector<double>& weights) {
   std::unique_ptr<NonlinearOptimizer> optimizer;
   switch (config_.least_squares_option) {
-    case SolverConfig::LeastSquaresOption::GN: {
+    case LeastSquaresOption::GN: {
       const auto params = detail::makeParams(
           config_.gauss_newton, config_.verbosity, iter_callback_);
       optimizer = std::make_unique<GaussNewtonOptimizer>(graph, init, params);
       break;
     }
 
-    case SolverConfig::LeastSquaresOption::LM: {
+    case LeastSquaresOption::LM: {
       const auto params = detail::makeParams(
           config_.levenberg_marquardt, config_.verbosity, iter_callback_);
       optimizer =
@@ -43,7 +43,7 @@ gtsam::Values LeastSquaresSolver::optimize(const NonlinearFactorGraph& graph,
       break;
     }
 
-    case SolverConfig::LeastSquaresOption::DOGLEG: {
+    case LeastSquaresOption::DOGLEG: {
       const auto params =
           detail::makeParams(config_.dogleg, config_.verbosity, iter_callback_);
       optimizer = std::make_unique<DoglegOptimizer>(graph, init, params);

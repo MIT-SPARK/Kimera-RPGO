@@ -69,7 +69,7 @@ gtsam::Values GncSolver::optimize(const FactorGraph& factors,
                                   std::vector<double>& weights) {
   const auto inliers = findInliers(factors);
   switch (config_.least_squares_option) {
-    case SolverConfig::LeastSquaresOption::GN: {
+    case LeastSquaresOption::GN: {
       const auto params = detail::makeParams(
           config_.gauss_newton, config_.verbosity, iter_callback_);
       auto optimizer =
@@ -83,7 +83,7 @@ gtsam::Values GncSolver::optimize(const FactorGraph& factors,
       return result;
     }
 
-    case SolverConfig::LeastSquaresOption::LM: {
+    case LeastSquaresOption::LM: {
       const auto params = detail::makeParams(
           config_.levenberg_marquardt, config_.verbosity, iter_callback_);
       auto optimizer =

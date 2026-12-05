@@ -35,15 +35,15 @@ PYBIND11_MODULE(_kimera_rpgo_bindings, m) {
       .value("TLS", LossType::TLS);
 
   // Python bound for SolverConfig::LeastSquaresOption
-  py::enum_<SolverConfig::LeastSquaresOption>(m, "LeastSquaresOption")
-      .value("GN", SolverConfig::LeastSquaresOption::GN)
-      .value("LM", SolverConfig::LeastSquaresOption::LM)
-      .value("DOGLEG", SolverConfig::LeastSquaresOption::DOGLEG);
+  py::enum_<LeastSquaresOption>(m, "LeastSquaresOption")
+      .value("GN", LeastSquaresOption::GN)
+      .value("LM", LeastSquaresOption::LM)
+      .value("DOGLEG", LeastSquaresOption::DOGLEG);
 
   // Python bound for SolverConfig::GradientOption
-  py::enum_<SolverConfig::GradientOption>(m, "GradientOption")
-      .value("GRADIENT", SolverConfig::GradientOption::GRADIENT)
-      .value("CONJUGATE", SolverConfig::GradientOption::CONJUGATE);
+  py::enum_<GradientOption>(m, "GradientOption")
+      .value("GRADIENT", GradientOption::GRADIENT)
+      .value("CONJUGATE", GradientOption::CONJUGATE);
 
   py::class_<OptimizerConfig>(m, "OptimizerConfig")
       .def(py::init<>())

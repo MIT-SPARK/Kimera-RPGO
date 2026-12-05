@@ -29,6 +29,7 @@ affect it. Gauss–Newton, LM, Dogleg, and conjugate gradient have separate sett
 #include <kimera_rpgo/rpgo.h>
 
 kimera_rpgo::RpgoConfig config;
+config.solver_config.least_squares_option = kimera_rpgo::LeastSquaresOption::LM;
 config.solver_config.levenberg_marquardt.optimizer.max_iterations = 200;
 config.solver_config.levenberg_marquardt.lambda_initial = 1e-4;
 config.solver_config.use_gnc = true;
@@ -38,6 +39,10 @@ kimera_rpgo::Rpgo optimizer(config);
 
 Use `gauss_newton`, `dogleg`, or `gradient` for the other settings and select the
 algorithm through `least_squares_option` or `RpgoConfig::solver_type`.
+
+Namespace-level `LeastSquaresOption` and `GradientOption` aliases provide
+shorter enum names; the original nested names remain available.
+
 GNC supports GN and LM with TLS or GM losses. The `GRADIENT` enum value is
 unsupported; the implemented gradient solver is conjugate gradient.
 

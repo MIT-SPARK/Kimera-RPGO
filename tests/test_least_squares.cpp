@@ -16,8 +16,7 @@ using namespace kimera_rpgo;
 TEST(RpgoLeastSquares2D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::GN;
+  config.solver_config.least_squares_option = LeastSquaresOption::GN;
 
   Rpgo test(config);
 
@@ -41,8 +40,7 @@ TEST(RpgoLeastSquares2D, GaussNewton) {
 TEST(RpgoLeastSquares2D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::LM;
+  config.solver_config.least_squares_option = LeastSquaresOption::LM;
 
   Rpgo test(config);
 
@@ -66,8 +64,7 @@ TEST(RpgoLeastSquares2D, LevenbergMarquardt) {
 TEST(RpgoLeastSquares2D, Dogleg) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::DOGLEG;
+  config.solver_config.least_squares_option = LeastSquaresOption::DOGLEG;
 
   Rpgo test(config);
 
@@ -91,8 +88,7 @@ TEST(RpgoLeastSquares2D, Dogleg) {
 TEST(RpgoLeastSquares3D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::GN;
+  config.solver_config.least_squares_option = LeastSquaresOption::GN;
 
   Rpgo test(config);
 
@@ -119,8 +115,7 @@ TEST(RpgoLeastSquares3D, GaussNewton) {
 TEST(RpgoLeastSquares3D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::LM;
+  config.solver_config.least_squares_option = LeastSquaresOption::LM;
 
   Rpgo test(config);
 
@@ -147,8 +142,7 @@ TEST(RpgoLeastSquares3D, LevenbergMarquardt) {
 TEST(RpgoLeastSquares3D, Dogleg) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::DOGLEG;
+  config.solver_config.least_squares_option = LeastSquaresOption::DOGLEG;
 
   Rpgo test(config);
 

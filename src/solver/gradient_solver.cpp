@@ -21,10 +21,10 @@ gtsam::Values GradientSolver::optimize(const NonlinearFactorGraph& factors,
   const auto params =
       detail::makeParams(config_.gradient, config_.verbosity, iter_callback_);
   switch (config_.gradient_option) {
-    case SolverConfig::GradientOption::GRADIENT:
+    case GradientOption::GRADIENT:
       throw std::logic_error("Not yet exposed by GTSAM");
 
-    case SolverConfig::GradientOption::CONJUGATE:
+    case GradientOption::CONJUGATE:
       break;
     default:
       throw std::invalid_argument("Unknown gradient descent option");

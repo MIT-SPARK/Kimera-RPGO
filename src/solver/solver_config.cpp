@@ -4,16 +4,15 @@
 
 namespace kimera_rpgo {
 
-std::ostream& operator<<(std::ostream& os,
-                         SolverConfig::LeastSquaresOption option) {
+std::ostream& operator<<(std::ostream& os, LeastSquaresOption option) {
   switch (option) {
-    case SolverConfig::LeastSquaresOption::GN:
+    case LeastSquaresOption::GN:
       os << "Gauss-Newton";
       break;
-    case SolverConfig::LeastSquaresOption::LM:
+    case LeastSquaresOption::LM:
       os << "Levenberg-Marquardt";
       break;
-    case SolverConfig::LeastSquaresOption::DOGLEG:
+    case LeastSquaresOption::DOGLEG:
       os << "Dogleg";
       break;
   }
@@ -21,13 +20,12 @@ std::ostream& operator<<(std::ostream& os,
   return os;
 }
 
-std::ostream& operator<<(std::ostream& os,
-                         SolverConfig::GradientOption option) {
+std::ostream& operator<<(std::ostream& os, GradientOption option) {
   switch (option) {
-    case SolverConfig::GradientOption::GRADIENT:
+    case GradientOption::GRADIENT:
       os << "Gradient-Descent";
       break;
-    case SolverConfig::GradientOption::CONJUGATE:
+    case GradientOption::CONJUGATE:
       os << "Conjugate-Gradient-Descent";
       break;
   }

@@ -65,9 +65,11 @@ struct SolverConfig {
   GncParams gnc_params;
 };
 
-std::ostream& operator<<(std::ostream& os,
-                         SolverConfig::LeastSquaresOption option);
-std::ostream& operator<<(std::ostream& os, SolverConfig::GradientOption option);
+using LeastSquaresOption = SolverConfig::LeastSquaresOption;
+using GradientOption = SolverConfig::GradientOption;
+
+std::ostream& operator<<(std::ostream& os, LeastSquaresOption option);
+std::ostream& operator<<(std::ostream& os, GradientOption option);
 std::ostream& operator<<(std::ostream& os, const OptimizerConfig& config);
 std::ostream& operator<<(std::ostream& os, const GncParams& params);
 std::ostream& operator<<(std::ostream& os, const SolverConfig& config);

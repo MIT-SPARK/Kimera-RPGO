@@ -74,8 +74,7 @@ TEST(SolverConfiguration, LevenbergMarquardtDampingControlsTheFirstStep) {
 TEST(SolverConfiguration, DoglegRadiusControlsTheFirstStep) {
   RpgoConfig config;
   config.print_summary = false;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::DOGLEG;
+  config.solver_config.least_squares_option = LeastSquaresOption::DOGLEG;
   config.solver_config.dogleg.optimizer.max_iterations = 1;
   config.solver_config.dogleg.delta_initial = 0.25;
   Rpgo small_step(config, false);
@@ -92,7 +91,7 @@ TEST(SolverConfiguration, DoglegRadiusControlsTheFirstStep) {
 TEST(SolverConfiguration, RejectsUnsupportedGradient) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::GRADIENT;
-  config.solver_config.gradient_option = SolverConfig::GradientOption::GRADIENT;
+  config.solver_config.gradient_option = GradientOption::GRADIENT;
   Rpgo optimizer(config, false);
   addPose(optimizer);
   EXPECT_THROW(optimizer.run(), std::logic_error);
@@ -117,8 +116,7 @@ TEST(SolverConfiguration, RejectsInvalidLevenbergMarquardtDamping) {
 
 TEST(SolverConfiguration, RejectsInvalidDoglegRadius) {
   RpgoConfig config;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::DOGLEG;
+  config.solver_config.least_squares_option = LeastSquaresOption::DOGLEG;
   config.solver_config.dogleg.delta_initial = -1;
   Rpgo optimizer(config, false);
   addPose(optimizer);

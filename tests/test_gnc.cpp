@@ -16,8 +16,7 @@ using namespace kimera_rpgo;
 TEST(RpgoGnc2D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::GN;
+  config.solver_config.least_squares_option = LeastSquaresOption::GN;
   config.solver_config.use_gnc = true;
 
   Rpgo test(config);
@@ -42,8 +41,7 @@ TEST(RpgoGnc2D, GaussNewton) {
 TEST(RpgoGnc2D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::LM;
+  config.solver_config.least_squares_option = LeastSquaresOption::LM;
   config.solver_config.use_gnc = true;
 
   Rpgo test(config);
@@ -68,8 +66,7 @@ TEST(RpgoGnc2D, LevenbergMarquardt) {
 TEST(RpgoGnc3D, GaussNewton) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::GN;
+  config.solver_config.least_squares_option = LeastSquaresOption::GN;
   config.solver_config.use_gnc = true;
 
   Rpgo test(config);
@@ -97,8 +94,7 @@ TEST(RpgoGnc3D, GaussNewton) {
 TEST(RpgoGnc3D, LevenbergMarquardt) {
   RpgoConfig config;
   config.solver_type = RpgoConfig::SolverType::LEAST_SQUARES;
-  config.solver_config.least_squares_option =
-      SolverConfig::LeastSquaresOption::LM;
+  config.solver_config.least_squares_option = LeastSquaresOption::LM;
   config.solver_config.use_gnc = true;
 
   Rpgo test(config);

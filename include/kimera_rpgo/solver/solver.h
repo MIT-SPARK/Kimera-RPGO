@@ -34,9 +34,7 @@ class Solver {
 
   const SolverLog& getLog() { return log_; }
 
-  void setKnownInliers(const std::set<size_t>& indices) {
-    known_inliers_ = indices;
-  }
+  void setKnownInliers(const std::set<size_t>& indices) { known_inliers_ = indices; }
 
   void setCorruptedOdom(const std::set<size_t>& indices) {
     corrupted_odom_indices_ = indices;

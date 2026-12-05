@@ -31,10 +31,7 @@ Pose4DoF::Pose4DoF(const Rot2& bearing, const Point3& t)
     : T_(bearing, Point2(t.x(), t.y())), z_(t.z()), pitch_(0.0), roll_(0.0) {}
 
 /* ************************************************************************* */
-Pose4DoF::Pose4DoF(const double x,
-                   const double y,
-                   const double z,
-                   const double theta)
+Pose4DoF::Pose4DoF(const double x, const double y, const double z, const double theta)
     : T_(x, y, theta), z_(z), pitch_(0.0), roll_(0.0) {}
 
 /* ************************************************************************* */
@@ -151,8 +148,7 @@ Point3 Pose4DoF::transformTo(const Point3& point,
   const double z = z_;
 
   // Compute the relative point in local coordinates
-  gtsam::Point3 relative_point(
-      point.x() - t.x(), point.y() - t.y(), point.z() - z);
+  gtsam::Point3 relative_point(point.x() - t.x(), point.y() - t.y(), point.z() - z);
 
   const gtsam::Rot3& R = rotation();
   gtsam::Point3 q = R.unrotate(relative_point);

@@ -86,10 +86,7 @@ class GTSAM_UNSTABLE_EXPORT Pose4DoF : public LieGroup<Pose4DoF, 4> {
            const double pitch,
            const double roll);
   Pose4DoF(const Pose2& pose, const double z);
-  Pose4DoF(const Pose2& pose,
-           const double z,
-           const double pitch,
-           const double roll);
+  Pose4DoF(const Pose2& pose, const double z, const double pitch, const double roll);
 
   Pose4DoF(const Pose4DoF& pose);
   Pose4DoF(const Pose3& pose);
@@ -241,8 +238,7 @@ struct traits<Pose4DoF> : public internal::LieGroup<Pose4DoF> {
   //   return g.inverse(H);
   // }
 
-  static Pose4DoF Expmap(const Vector& xi,
-                         OptionalJacobian<4, 4> /* H */ = {}) {
+  static Pose4DoF Expmap(const Vector& xi, OptionalJacobian<4, 4> /* H */ = {}) {
     return Pose4DoF::Expmap(xi);
   }
 

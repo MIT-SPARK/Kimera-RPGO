@@ -69,9 +69,7 @@ class Rpgo {
 
   const gtsam::NonlinearFactorGraph& getFactors() const { return factors_; }
 
-  const std::vector<double>& getInlierWeights() const {
-    return inlier_weights_;
-  }
+  const std::vector<double>& getInlierWeights() const { return inlier_weights_; }
 
   const SolverLog& getSolverLog() const { return solver_->getLog(); }
 

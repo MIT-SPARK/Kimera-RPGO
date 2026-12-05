@@ -59,8 +59,7 @@ PYBIND11_MODULE(_kimera_rpgo_bindings, m) {
   py::class_<LevenbergMarquardtConfig>(m, "LevenbergMarquardtConfig")
       .def(py::init<>())
       .def_readwrite("optimizer", &LevenbergMarquardtConfig::optimizer)
-      .def_readwrite("lambda_initial",
-                     &LevenbergMarquardtConfig::lambda_initial)
+      .def_readwrite("lambda_initial", &LevenbergMarquardtConfig::lambda_initial)
       .def_readwrite("lambda_factor", &LevenbergMarquardtConfig::lambda_factor)
       .def_readwrite("lambda_upper_bound",
                      &LevenbergMarquardtConfig::lambda_upper_bound)
@@ -68,8 +67,7 @@ PYBIND11_MODULE(_kimera_rpgo_bindings, m) {
                      &LevenbergMarquardtConfig::lambda_lower_bound)
       .def_readwrite("min_model_fidelity",
                      &LevenbergMarquardtConfig::min_model_fidelity)
-      .def_readwrite("diagonal_damping",
-                     &LevenbergMarquardtConfig::diagonal_damping)
+      .def_readwrite("diagonal_damping", &LevenbergMarquardtConfig::diagonal_damping)
       .def_readwrite("use_fixed_lambda_factor",
                      &LevenbergMarquardtConfig::use_fixed_lambda_factor)
       .def_readwrite("min_diagonal", &LevenbergMarquardtConfig::min_diagonal)
@@ -103,8 +101,7 @@ PYBIND11_MODULE(_kimera_rpgo_bindings, m) {
   py::class_<SolverConfig>(m, "SolverConfig")
       .def(py::init<>())
       .def_readwrite("verbosity", &SolverConfig::verbosity)
-      .def_readwrite("least_squares_option",
-                     &SolverConfig::least_squares_option)
+      .def_readwrite("least_squares_option", &SolverConfig::least_squares_option)
       .def_readwrite("gradient_option", &SolverConfig::gradient_option)
       .def_readwrite("gauss_newton", &SolverConfig::gauss_newton)
       .def_readwrite("levenberg_marquardt", &SolverConfig::levenberg_marquardt)

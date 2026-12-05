@@ -28,8 +28,8 @@ std::ostream& operator<<(std::ostream& os, const RpgoConfig& config) {
   switch (config.solver_type) {
     case RpgoConfig::SolverType::LEAST_SQUARES:
       os << "solver_type: LEAST-SQUARES\n";
-      os << "least_squares_option: "
-         << config.solver_config.least_squares_option << "\n";
+      os << "least_squares_option: " << config.solver_config.least_squares_option
+         << "\n";
       break;
     case RpgoConfig::SolverType::GRADIENT:
       os << "solver_type: GRADIENT\n";
@@ -96,8 +96,8 @@ void Rpgo::clear() {
 
 void Rpgo::loadG2o(const std::string& g2o, bool is_3d) {
   // Load g2o
-  const auto& graph_values = gtsam::readG2owithLmks(
-      g2o, is_3d, config_.loss_type, config_.loss_threshold_c);
+  const auto& graph_values =
+      gtsam::readG2owithLmks(g2o, is_3d, config_.loss_type, config_.loss_threshold_c);
   factors_ = *graph_values.first;
   initial_ = *graph_values.second;
 }
@@ -133,13 +133,9 @@ void Rpgo::fixFirstPose(bool is_3d) {
   }
 }
 
-void Rpgo::setKnownInliers(std::set<size_t> inliers) {
-  inlier_factors_ = inliers;
-}
+void Rpgo::setKnownInliers(std::set<size_t> inliers) { inlier_factors_ = inliers; }
 
-void Rpgo::setCorruptedOdom(size_t index) {
-  corrupted_odom_factors_.insert(index);
-}
+void Rpgo::setCorruptedOdom(size_t index) { corrupted_odom_factors_.insert(index); }
 
 void Rpgo::run() {
   // Call solver to optimize and update result
@@ -175,8 +171,7 @@ void Rpgo::run() {
     inlier_weights_ = solver_inlier_weights;
   }
   auto end = std::chrono::system_clock::now();
-  log_.elapsed =
-      std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+  log_.elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
   if (config_.print_summary) {
     size_t num_inliers = 0;
     for (const auto& inlier : inlier_weights_) {
@@ -184,9 +179,8 @@ void Rpgo::run() {
         num_inliers++;
       }
     }
-    std::cout << "Optimized in " << log_.elapsed.count() << "(ms). "
-              << factors_.size() << " total factors with " << num_inliers
-              << " inliers\n";
+    std::cout << "Optimized in " << log_.elapsed.count() << "(ms). " << factors_.size()
+              << " total factors with " << num_inliers << " inliers\n";
   }
 }
 

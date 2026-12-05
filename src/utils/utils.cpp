@@ -211,11 +211,10 @@ void saveG2o(const NonlinearFactorGraph& graph,
     // TODO(Yun) add landmark 3D and others
   }
 
+  stream.close();
   if (!stream) {
     throw std::runtime_error("Failed writing G2O output: " + filename);
   }
-
-  stream.close();
 }
 
 }  // namespace kimera_rpgo

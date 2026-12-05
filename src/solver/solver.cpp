@@ -29,13 +29,14 @@ void Solver::clear() {
 gtsam::Values Solver::solve(const NonlinearFactorGraph& factors,
                             const Values& initial,
                             std::vector<double>& weights) {
-  log_.num_variables = initial.size();
-  log_.num_factors = factors.size();
+  log_ = {};
   auto start = std::chrono::steady_clock::now();
 
   // Figure out better way to handle logging iteration errors
   const auto results = optimize(factors, initial, weights);
   auto end = std::chrono::steady_clock::now();
+  log_.num_variables = initial.size();
+  log_.num_factors = factors.size();
   log_.elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
   return results;
 }

@@ -38,12 +38,12 @@ To run with GNC (Graduated Non-Convexity) with some inlier probability (0.7)
 python experiments/simple_example.py <input-g2o> <output-g2o> -nls -g 0.7
 ```
 
-`writeLog()` retains the summary fields and adds `edge_weights`: final weights in
-exactly the order of edges emitted by `writeResult()`, excluding priors and factors
-unsupported by the G2O writer. PCM-rejected edges have zero weight. Before a
-solution is available for the current factors, this field is null (or an empty
-array for an empty graph). Experiment readers require the new field; regenerate
-older logs. Saving an empty graph/log is supported before input arrives.
+### Saving results
+
+After `run()` succeeds, use `writeResult()` to save the optimized graph and `writeLog()` to save its summary and `edge_weights`.
+Weights follow the order of edges in the saved G2O file; priors and unsupported factors are omitted, and PCM-rejected edges have zero weight.
+Changing the input or a failed run clears the previous result; `edge_weights` is null until another run succeeds, and saving a nonempty graph requires a result for that input.
+Saving an empty graph and log is supported before input arrives, with `edge_weights` set to an empty array.
 
 ## Solver configuration
 

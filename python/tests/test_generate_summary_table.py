@@ -1,19 +1,16 @@
 import json
 import math
-from pathlib import Path
 
 import pytest
 from kimera_rpgo import utils
 from kimera_rpgo.experiments.generate_summary_table import TableGenerator
 from kimera_rpgo.experiments.utils import DataConfig, ExpConfig
 
-DATA = Path(__file__).parents[2] / "tests" / "data" / "test_2d.g2o"
 
-
-def test_summary_contains_one_metric_row_per_configuration(tmp_path):
+def test_summary_contains_one_metric_row_per_configuration(data_dir, tmp_path):
     directory = tmp_path / "tiny"
     directory.mkdir()
-    reference = utils.read_pose_graph_from_g2o(DATA, False)
+    reference = utils.read_pose_graph_from_g2o(data_dir / "test_2d.g2o", False)
     result = reference.copy()
     result.nodes[9].pose.x += 3
     reference.write_to_g2o(directory / "result_gt.g2o", False)
@@ -23,7 +20,7 @@ def test_summary_contains_one_metric_row_per_configuration(tmp_path):
     )
     config = ExpConfig("lm", "LM")
     table = TableGenerator(str(tmp_path))
-    table.datasets = [DataConfig("tiny", "Tiny", str(DATA))]
+    table.datasets = [DataConfig("tiny", "Tiny", str(data_dir / "test_2d.g2o"))]
     table.configurations = [config, config]
     table.result_dirs[config] = str(tmp_path)
     table.generate_table()

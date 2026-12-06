@@ -1,25 +1,21 @@
 """Value configuration at the Python/C++ boundary."""
 
-from pathlib import Path
-
 import kimera_rpgo as rpgo
 import pytest
 
-DATA = Path(__file__).parents[2] / "tests" / "data" / "test_2d.g2o"
 
-
-def test_solver_owns_a_configuration_snapshot(tmp_path):
+def test_solver_owns_a_configuration_snapshot(data_dir, tmp_path):
     config = rpgo.RpgoConfig()
     config.solver_config.levenberg_marquardt.optimizer.max_iterations = 0
     limited = rpgo.Rpgo(config)
     config.solver_config.levenberg_marquardt.optimizer.max_iterations = 100
     converged = rpgo.Rpgo(config)
-    limited.loadG2o(str(DATA), False)
+    limited.loadG2o(str(data_dir / "test_2d.g2o"), False)
     limited.fixFirstPose(False)
     limited.run()
     limited_path = tmp_path / "limited.g2o"
     limited.writeResult(str(limited_path))
-    converged.loadG2o(str(DATA), False)
+    converged.loadG2o(str(data_dir / "test_2d.g2o"), False)
     converged.fixFirstPose(False)
     converged.run()
     converged_path = tmp_path / "converged.g2o"

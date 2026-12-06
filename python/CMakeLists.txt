@@ -1,15 +1,17 @@
-find_package(Python COMPONENTS Interpreter Development)
+find_package(Python 3.12 REQUIRED COMPONENTS Interpreter Development.Module)
 find_package(pybind11 CONFIG REQUIRED)
 
-pybind11_add_module(
-  _kimera_rpgo_bindings bindings/kimera_rpgo_bindings.cpp
-)
+pybind11_add_module(_kimera_rpgo_bindings NO_EXTRAS bindings/kimera_rpgo_bindings.cpp)
 target_link_libraries(_kimera_rpgo_bindings PRIVATE kimera_rpgo)
-target_include_directories(
-  _kimera_rpgo_bindings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bindings
-                              ${CMAKE_CURRENT_BINARY_DIR}/bindings
-)
 
-if(DEFINED SKBUILD AND "${SKBUILD}")
-  install(TARGETS _kimera_rpgo_bindings DESTINATION ${PROJECT_NAME})
+if(SKBUILD)
+  set(rpgo_python_install_dir kimera_rpgo)
+else()
+  set(rpgo_python_install_dir
+      lib/python${Python_VERSION_MAJOR}.${Python_VERSION_MINOR}/site-packages/kimera_rpgo)
 endif()
+
+install(TARGETS _kimera_rpgo_bindings LIBRARY DESTINATION ${rpgo_python_install_dir}
+        COMPONENT python)
+install(DIRECTORY src/kimera_rpgo/ DESTINATION ${rpgo_python_install_dir}
+        COMPONENT python FILES_MATCHING PATTERN "*.py")

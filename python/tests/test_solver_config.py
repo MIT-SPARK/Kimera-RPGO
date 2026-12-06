@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-import _kimera_rpgo_bindings as rpgo
+import kimera_rpgo as rpgo
 import pytest
 
 DATA = Path(__file__).parents[2] / "tests" / "data" / "test_2d.g2o"

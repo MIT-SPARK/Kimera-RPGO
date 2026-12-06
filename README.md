@@ -2,7 +2,8 @@
 Small Python bound library for outlier robust pose-graph optimization (RPGO).
 
 ## Dependencies
-This project depends on GTSAM.
+The C++ library requires CMake 3.18+, a C++17 compiler, GTSAM, and nlohmann-json.
+Python bindings require Python 3.12+ and pybind11.
 
 ## Install (C++)
 ```
@@ -12,6 +13,9 @@ mkdir build && cd build
 cmake .. && make -j4
 ```
 
+CMake builds disable Python bindings and interprocedural optimization by default.
+Enable them with `-DKIMERA_RPGO_BUILD_PYTHON_BINDINGS=ON` and `-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON`, respectively.
+
 ## Install (Python)
 ```
 git clone git@github.com:MIT-SPARK/Kimera-RPGO.git kimera_rpgo
@@ -19,9 +23,12 @@ cd kimera_rpgo
 pip install -e .
 ```
 
+GTSAM must be available when building and running the Python bindings.
+To load and display point clouds, install Open3D with `pip install '.[pointcloud]'`.
+
 ## Experiment
 Simple example is given in `experiments/simple_example.py`
-For example, using a nonlinear least squres solver simply do
+For example, using a nonlinear least squares solver simply do
 ```bash
 python experiments/simple_example.py <input-g2o> <output-g2o> -nls
 ```

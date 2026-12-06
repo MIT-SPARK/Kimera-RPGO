@@ -14,6 +14,13 @@ jobs:
     runs-on: ubuntu-24.04
     container: ros:jazzy-ros-base
     timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - {name: cpp-shared, shared: 'ON', python: 'OFF', ipo: 'OFF'}
+          - {name: python, shared: 'ON', python: 'ON', ipo: 'OFF'}
+          - {name: static-ipo, shared: 'OFF', python: 'OFF', ipo: 'ON'}
+    name: ${{ matrix.name }}
     defaults:
       run:
         shell: bash
@@ -31,10 +38,11 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             build-essential cmake ccache libgtest-dev nlohmann-json3-dev \
-            pybind11-dev python3-dev python3-pytest \
+            pybind11-dev python3-dev python3-pytest python3-numpy python3-scipy \
+            python3-matplotlib python3-yaml python3-tabulate python3-venv \
             python3-colcon-common-extensions ros-jazzy-gtsam
 
-      - name: Build library, Python bindings, and C++ tests
+      - name: Build library and tests
         run: |
           source /opt/ros/jazzy/setup.bash
           mkdir -p "$ROS_LOG_DIR"
@@ -44,21 +52,14 @@ jobs:
               -DCMAKE_BUILD_TYPE=RelWithDebInfo \
               -DCMAKE_C_COMPILER_LAUNCHER=ccache \
               -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-              -DBUILD_SHARED_LIBS=ON \
+              -DBUILD_SHARED_LIBS=${{ matrix.shared }} \
               -DBUILD_TESTING=ON \
-              -DKIMERA_RPGO_BUILD_PYTHON_BINDINGS=ON
-
-      - name: Run pytest
-        run: |
-          source install/setup.bash
-          mkdir -p "$ROS_LOG_DIR"
-          export PYTHONPATH="$PWD/build/kimera_rpgo/python${PYTHONPATH:+:$PYTHONPATH}"
-          python3 -m pytest -v src/kimera_rpgo/python/tests
+              -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=${{ matrix.ipo }} \
+              -DKIMERA_RPGO_BUILD_PYTHON_BINDINGS=${{ matrix.python }}
 
       - name: Run C++ tests
         run: |
           source install/setup.bash
-          mkdir -p "$ROS_LOG_DIR"
           colcon test --packages-select kimera_rpgo \
             --return-code-on-test-failure --event-handlers console_direct+ \
             --ctest-args --output-on-failure --no-tests=error
@@ -66,3 +67,19 @@ jobs:
       - name: Report test results
         if: ${{ always() }}
         run: colcon test-result --test-result-base build/kimera_rpgo --verbose
+
+      - name: Test installed Python package
+        if: matrix.python == 'ON'
+        run: |
+          source install/setup.bash
+          python3 -m pytest -v src/kimera_rpgo/python/tests
+
+      - name: Build and test wheel
+        if: matrix.python == 'ON'
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          python3 -m venv --system-site-packages wheel-env
+          wheel-env/bin/pip install build scikit-build-core pybind11 ninja
+          wheel-env/bin/python -m build --wheel --no-isolation src/kimera_rpgo --outdir wheels
+          wheel-env/bin/pip install wheels/*.whl
+          wheel-env/bin/python -m pytest -v src/kimera_rpgo/python/tests

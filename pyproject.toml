@@ -9,23 +9,33 @@ readme = "README.md"
 authors = [
     {name = "Yun Chang", email = "yunchang@mit.edu"},
 ]
-requires-python = ">=3.8"
+requires-python = ">=3.12"
 dependencies = [
     "numpy",
     "scipy",
+    "matplotlib",
+    "PyYAML",
+    "tabulate",
 ]
 maintainers = [
     {name = "Yun Chang", email = "yunchang@mit.edu"},
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: TODO",
+    "License :: OSI Approved :: BSD License",
 ]
 
+[project.optional-dependencies]
+pointcloud = ["open3d"]
+
 [tool.scikit-build.cmake.define]
-KIMERA_RPGO_BUILD_TESTS = "ON"
-KIMERA_RPGO_BUILD_PYTHON = "ON"
+BUILD_TESTING = "OFF"
+KIMERA_RPGO_BUILD_PYTHON_BINDINGS = "ON"
+CMAKE_INTERPROCEDURAL_OPTIMIZATION = "OFF"
 BUILD_SHARED_LIBS = "OFF"
+
+[tool.scikit-build.install]
+components = ["python"]
 
 [tool.scikit-build.wheel.packages]
 "kimera_rpgo" = "python/src/kimera_rpgo"

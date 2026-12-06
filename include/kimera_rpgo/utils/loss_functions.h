@@ -2,9 +2,7 @@
 #include <gtsam/linear/LossFunctions.h>
 
 #include <boost/serialization/shared_ptr.hpp>
-namespace gtsam {
-namespace noiseModel {
-namespace mEstimator {
+namespace gtsam::noiseModel::mEstimator {
 /** The "TruncatedL2" robust error model.
  *
  *  This model has a scalar parameter "k".
@@ -18,7 +16,7 @@ class GTSAM_EXPORT TruncatedL2 : public Base {
   double k_;
 
  public:
-  typedef boost::shared_ptr<TruncatedL2> shared_ptr;
+  using shared_ptr = boost::shared_ptr<TruncatedL2>;
 
   TruncatedL2(double k = 1.0, const ReweightScheme reweight = Block);
   double weight(double distance) const override;
@@ -54,7 +52,7 @@ class GTSAM_EXPORT MaxConsensus : public Base {
   double k_;
 
  public:
-  typedef boost::shared_ptr<MaxConsensus> shared_ptr;
+  using shared_ptr = boost::shared_ptr<MaxConsensus>;
 
   MaxConsensus(double k = 1.0, const ReweightScheme reweight = Block);
   double weight(double distance) const override;
@@ -76,19 +74,15 @@ class GTSAM_EXPORT MaxConsensus : public Base {
 #endif
 };
 
-}  // namespace mEstimator
-}  // namespace noiseModel
-}  // namespace gtsam
+}  // namespace gtsam::noiseModel::mEstimator
 
-namespace kimera_rpgo {
-namespace robust_loss {
-typedef gtsam::noiseModel::mEstimator::Null L2;
-typedef gtsam::noiseModel::mEstimator::Huber Huber;
-typedef gtsam::noiseModel::mEstimator::Cauchy Cauchy;
-typedef gtsam::noiseModel::mEstimator::Tukey Tukey;
-typedef gtsam::noiseModel::mEstimator::Welsch Welsch;
-typedef gtsam::noiseModel::mEstimator::GemanMcClure GemanMcClure;
-typedef gtsam::noiseModel::mEstimator::TruncatedL2 TruncatedL2;
-typedef gtsam::noiseModel::mEstimator::MaxConsensus MaxConsensus;
-}  // namespace robust_loss
-}  // namespace kimera_rpgo
+namespace kimera_rpgo::robust_loss {
+using L2 = gtsam::noiseModel::mEstimator::Null;
+using Huber = gtsam::noiseModel::mEstimator::Huber;
+using Cauchy = gtsam::noiseModel::mEstimator::Cauchy;
+using Tukey = gtsam::noiseModel::mEstimator::Tukey;
+using Welsch = gtsam::noiseModel::mEstimator::Welsch;
+using GemanMcClure = gtsam::noiseModel::mEstimator::GemanMcClure;
+using TruncatedL2 = gtsam::noiseModel::mEstimator::TruncatedL2;
+using MaxConsensus = gtsam::noiseModel::mEstimator::MaxConsensus;
+}  // namespace kimera_rpgo::robust_loss

@@ -116,18 +116,30 @@ class GTSAM_UNSTABLE_EXPORT Pose4DoF : public LieGroup<Pose4DoF, 4> {
   inline const Pose2& pose2() const { return T_; }
 
   inline const Point3& translation(OptionalJacobian<3, 4> Hself = {}) const {
-    if (!cache_trans_valid_) updateTranslationCache();
-    if (Hself) *Hself << c(), -s(), 0, 0, s(), c(), 0, 0, 0, 0, 1, 0;
+    if (!cache_trans_valid_) {
+      updateTranslationCache();
+    }
+
+    if (Hself) {
+      *Hself << c(), -s(), 0, 0, s(), c(), 0, 0, 0, 0, 1, 0;
+    }
+
     return cached_translation_;
   }
 
   inline const Rot3& rotation() const {
-    if (!cache_rot_valid_) updateRotationCache();
+    if (!cache_rot_valid_) {
+      updateRotationCache();
+    }
+
     return cached_rotation_;
   }
 
   inline const Pose3& pose() const {
-    if (!cache_pose_valid_) updatePoseCache();
+    if (!cache_pose_valid_) {
+      updatePoseCache();
+    }
+
     return cached_pose_;
   }
 
@@ -209,6 +221,7 @@ class GTSAM_UNSTABLE_EXPORT Pose4DoF : public LieGroup<Pose4DoF, 4> {
     ar& BOOST_SERIALIZATION_NVP(T_);
     ar& BOOST_SERIALIZATION_NVP(z_);
   }
+
 #endif
 };  // \class Pose4DoF
 

@@ -5,19 +5,7 @@ import kimera_rpgo.utils as utils
 
 
 def rearrange_edges(orig_graph, log_json, add_at_end):
-    # TODO(Yun) remove this chunck of duplicated code (from label_factors in utils)
-    weights = log_json["solver_final_weights"][
-        :-1
-    ]  # only if fix first pose is true TODO(Yun) account for this
-    if log_json["pcm_inliers"]:
-        weights = []
-        for i in range(len(orig_graph.edges)):
-            if i not in log_json["pcm_inliers"]:
-                weights.append(0)
-                continue
-            idx = log_json["pcm_inliers"].index(i)
-            weights.append(log_json["solver_final_weights"][idx])
-    assert len(weights) == len(orig_graph.edges)  # prior not saved to g2o
+    weights = utils.edge_weights(orig_graph, log_json)
     new_graph = orig_graph.copy()
     inliers = []
     outliers = []
@@ -26,6 +14,7 @@ def rearrange_edges(orig_graph, log_json, add_at_end):
             inliers.append(new_graph.edges[i])
         else:  # outlier
             outliers.append(new_graph.edges[i])
+
     new_graph.edges = inliers
     if add_at_end:
         new_graph.edges.extend(outliers)

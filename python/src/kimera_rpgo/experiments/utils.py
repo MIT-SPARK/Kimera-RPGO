@@ -1,117 +1,127 @@
-import kimera_rpgo
+"""Configuration and factor labels shared by experiment tools."""
+
+from dataclasses import dataclass, fields
+
+import kimera_rpgo as rpgo
+from kimera_rpgo import utils
+from kimera_rpgo.config_utils import cost_from_str
 
 
+@dataclass(frozen=True)
 class DataConfig:
-    def __init__(self) -> None:
-        self.name = None  # Dataset name
-        self.pretty_name = None  # Pretty name for plots
-        self.no_outlier_g2o = None  # Outlier-Free g2o path
-        self.gt_g2o = None  # GT g2o if applicable
-        self.outlier_g2o = None  # Test g2o path
-        self.outlier_threshold = None
-        self.is_3d = False
-        self.pcd_dir = None
-        self.corrupted_odom = None
+    name: str
+    pretty_name: str
+    outlier_g2o: str
+    is_3d: bool = False
+    no_outlier_g2o: str | None = None
+    gt_g2o: str | None = None
+    outlier_threshold: float | None = None
+    pcd_dir: str | None = None
+    corrupted_odom: tuple[int, ...] = ()
 
     @classmethod
-    def from_dict(cls, data: dict):
-        c = cls()
-        c.name = data["name"]
-        c.outlier_g2o = data["outlier_g2o"]
-        c.outlier_threshold = data["outlier_threshold"]
-        c.is_3d = data["is_3d"]
-        if "no_outlier_g2o" in data:
-            c.no_outlier_g2o = data["no_outlier_g2o"]
-        if "gt_g2o" in data:
-            c.gt_g2o = data["gt_g2o"]
-        c.pretty_name = data["print"]
-        if "pcd_dir" in data:
-            c.pcd_dir = data["pcd_dir"]
-        if "corrupted_odom" in data:
-            c.corrupted_odom = data["corrupted_odom"]
-        return c
-
-    def __eq__(self, other):
-        return self.name == other.name
+    def from_dict(cls, data):
+        values = {f.name: data[f.name] for f in fields(cls) if f.name in data}
+        values["pretty_name"] = data.get("print", data["name"])
+        values["corrupted_odom"] = tuple(data.get("corrupted_odom") or ())
+        return cls(**values)
 
 
+@dataclass(frozen=True)
 class ExpConfig:
-    def __init__(self) -> None:
-        self.name = None  # Config name
-        self.pretty_name = None  # Pretty name for plots
-        self.robust_cost = None  # robust cost to use
-        self.solver_type = None  # solver type
-        self.use_gnc = False  # Use GNC
-        self.gnc_barcsq = 0.0  # GNC inlier threshold
-        self.gnc_cost = None  # GNC robust cost
-        self.use_pcm = False  # Use PCM
-        self.max_iterations = 1000
-        self.relative_error_tol = 1e-8
-        self.absolute_error_tol = 1e-8
-        self.error_tol = 0.0
+    name: str
+    pretty_name: str
+    robust_cost: str = "none"
+    solver_type: str = "least_squares"
+    use_gnc: bool = False
+    gnc_barcsq: float = 0.0
+    gnc_cost: str = "tls"
+    use_pcm: bool = False
+    pcm_trans_threshold: float = 0.1
+    pcm_rot_threshold: float = 0.01
+    max_iterations: int = 1000
+    relative_error_tol: float = 1e-8
+    absolute_error_tol: float = 1e-8
+    error_tol: float = 0.0
 
     @classmethod
-    def from_dict(cls, data: dict):
-        c = cls()
-        c.name = data["name"]
-        c.robust_cost = data["robust_cost"]
-        c.solver_type = data["solver_type"]
-        c.pretty_name = data["print"]
-        if "use_gnc" in data:
-            c.use_gnc = data["use_gnc"]
-        if c.use_gnc:
-            c.gnc_barcsq = data["gnc_barcsq"] if "gnc_barcsq" in data else 0.0
-            c.gnc_cost = data["robust_cost"]
-            c.robust_cost = "none"
-            # TODO(Yun) a little fragile here: GNC has built in robust cost
-        if "use_pcm" in data:
-            c.use_pcm = data["use_pcm"]
-
-        # Other optimizer params
-        if "max_iterations" in data:
-            c.max_iterations = data["max_iterations"]
-        if "relative_error_tol" in data:
-            c.relative_error_tol = data["relative_error_tol"]
-        if "absolute_error_tol" in data:
-            c.absolute_error_tol = data["absolute_error_tol"]
-        if "error_tol" in data:
-            c.error_tol = data["error_tol"]
-        return c
+    def from_dict(cls, data):
+        values = {f.name: data[f.name] for f in fields(cls) if f.name in data}
+        values["pretty_name"] = data.get("print", data["name"])
+        if values.get("use_gnc"):
+            values["gnc_cost"] = data.get("gnc_cost", data.get("robust_cost", "tls"))
+            values["robust_cost"] = "none"
+        return cls(**values)
 
 
-# TODO(Yun) make this more general?
-def label_factors(
-    robust_cost: str,
-    gt_pg: kimera_rpgo.utils.Graph,
-    res_pg: kimera_rpgo.utils.Graph,
-    log_json,
-):
-    num_true_inliers = len(gt_pg.edges)
-    weights = log_json["solver_final_weights"][:-1]
-    if log_json["pcm_inliers"]:
-        weights = []
-        for i in range(len(res_pg.edges)):
-            if i not in log_json["pcm_inliers"]:
-                weights.append(0)
-                continue
-            idx = log_json["pcm_inliers"].index(i)
-            weights.append(log_json["solver_final_weights"][idx])
-    assert len(weights) == len(res_pg.edges)  # prior not saved to g2o
-
-    if robust_cost == "huber" or robust_cost == "tls" or robust_cost == "none":
-        cutoff = 1 - 1e-03
-    elif robust_cost == "gm":
-        cutoff = 0.25
+def make_rpgo_config(experiment, dataset=None):
+    config = rpgo.RpgoConfig()
+    if experiment.solver_type == "gradient":
+        config.solver_type = rpgo.SolverType.GRADIENT
+        optimizer = config.solver_config.gradient.optimizer
+    elif experiment.solver_type == "least_squares":
+        optimizer = config.solver_config.levenberg_marquardt.optimizer
     else:
-        assert False, "Unsupported Robust Cost"
-    for i, w in enumerate(weights):
-        if i < num_true_inliers:
-            if w > cutoff:
-                res_pg.edges[i].debug = kimera_rpgo.utils.DebugType.TRUE_NEGATIVE
-            else:
-                res_pg.edges[i].debug = kimera_rpgo.utils.DebugType.FALSE_POSITIVE
+        raise ValueError(f"Unknown solver type: {experiment.solver_type}")
+
+    optimizer.max_iterations = experiment.max_iterations
+    optimizer.relative_error_tol = experiment.relative_error_tol
+    optimizer.absolute_error_tol = experiment.absolute_error_tol
+    optimizer.error_tol = experiment.error_tol
+
+    config.solver_config.use_gnc = experiment.use_gnc
+    if experiment.use_gnc:
+        config.solver_config.gnc_params.barc_sq = experiment.gnc_barcsq
+        config.solver_config.gnc_params.robust_cost = cost_from_str(experiment.gnc_cost)
+
+    config.loss_type = cost_from_str(experiment.robust_cost)
+    config.use_pcm = experiment.use_pcm
+    config.pcm_config.metric_type = rpgo.PcmMetricType.COVARIANCE
+    config.pcm_config.trans_threshold = experiment.pcm_trans_threshold
+    config.pcm_config.rot_threshold = experiment.pcm_rot_threshold
+
+    if dataset is not None and dataset.outlier_threshold is not None:
+        config.loss_threshold_c = dataset.outlier_threshold
+        config.solver_config.gnc_params.barc_sq = dataset.outlier_threshold**2
+        config.pcm_config.mahalanobis_threshold = dataset.outlier_threshold
+    return config
+
+
+def reference_inliers(reference, result):
+    """Experiments append synthetic outliers after the reference edges."""
+    count = len(reference.edges)
+    if count > len(result.edges):
+        raise ValueError("Reference has more edges than the result")
+
+    for expected, actual in zip(reference.edges, result.edges):
+        if (expected.key_from, expected.key_to, expected.type) != (
+            actual.key_from,
+            actual.key_to,
+            actual.type,
+        ):
+            raise ValueError("Reference edges must precede synthetic outliers")
+
+    return [index < count for index in range(len(result.edges))]
+
+
+def label_factors(robust_cost, gt_pg, res_pg, log_json):
+    cutoffs = {"huber": 1 - 1e-3, "tls": 1 - 1e-3, "none": 1 - 1e-3, "gm": 0.25}
+    if robust_cost not in cutoffs:
+        raise ValueError(f"Unsupported labeling cost: {robust_cost}")
+
+    weights = utils.edge_weights(res_pg, log_json)
+    for edge, weight, inlier in zip(
+        res_pg.edges, weights, reference_inliers(gt_pg, res_pg)
+    ):
+        if inlier:
+            edge.debug = (
+                utils.DebugType.TRUE_NEGATIVE
+                if weight > cutoffs[robust_cost]
+                else utils.DebugType.FALSE_POSITIVE
+            )
         else:
-            if w > cutoff:
-                res_pg.edges[i].debug = kimera_rpgo.utils.DebugType.FALSE_NEGATIVE
-            else:
-                res_pg.edges[i].debug = kimera_rpgo.utils.DebugType.TRUE_POSITIVE
+            edge.debug = (
+                utils.DebugType.FALSE_NEGATIVE
+                if weight > cutoffs[robust_cost]
+                else utils.DebugType.TRUE_POSITIVE
+            )

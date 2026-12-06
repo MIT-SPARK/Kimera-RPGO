@@ -6,49 +6,39 @@ import kimera_rpgo.utils as utils
 
 
 def add_corrupt_odom(pose_graph: utils.Graph, corrupt_odom_idx: int) -> utils.Graph:
-    corrupted_pose_graph = pose_graph.copy()
-    shift_nodes_after = 0
-    corrupt_meas_pose = None
-    delta_2d = utils.Pose2D.random(
-        x_min=5.0, x_max=10.0, y_min=5.0, y_max=10.0, theta_min=0.5, theta_max=1.0
-    )
-    delta_3d = utils.Pose3D.random(
-        t_min=np.array([10, 10, 10]), t_max=np.array([20, 20, 20])
-    )
-    for i, edge in enumerate(corrupted_pose_graph.edges):
-        if i == corrupt_odom_idx:
-            if type(edge.pose) is utils.Pose2D:
-                edge.pose = utils.Pose2D.from_matrix(
-                    edge.pose.to_matrix() @ delta_2d.to_matrix()
-                )
-            else:
-                edge.pose = utils.Pose3D.from_matrix(
-                    edge.pose.to_matrix() @ delta_3d.to_matrix()
-                )
-            shift_nodes_after = edge.key_from
-            break
-    for key in corrupted_pose_graph.nodes:
-        if key <= shift_nodes_after:
+    if not 0 <= corrupt_odom_idx < len(pose_graph.edges):
+        raise ValueError("Corrupted odometry index is outside the graph")
+
+    edge = pose_graph.edges[corrupt_odom_idx]
+    if edge.type != utils.EdgeType.ODOM:
+        raise ValueError("Selected edge is not odometry")
+
+    corrupted = pose_graph.copy()
+    edge = corrupted.edges[corrupt_odom_idx]
+    if isinstance(edge.pose, utils.Pose2D):
+        delta = utils.Pose2D.random(
+            x_min=5.0,
+            x_max=10.0,
+            y_min=5.0,
+            y_max=10.0,
+            theta_min=0.5,
+            theta_max=1.0,
+        ).to_matrix()
+    else:
+        delta = utils.Pose3D.random(
+            t_min=np.array([10, 10, 10]), t_max=np.array([20, 20, 20])
+        ).to_matrix()
+
+    edge.pose = type(edge.pose).from_matrix(edge.pose.to_matrix() @ delta)
+    anchor = corrupted.nodes[edge.key_to].pose.to_matrix()
+    transform = anchor @ delta @ np.linalg.inv(anchor)
+    for key, node in corrupted.nodes.items():
+        if node.type != utils.NodeType.POSE or key <= edge.key_from:
             continue
 
-        node = corrupted_pose_graph.nodes[key]
-        if key == shift_nodes_after + 1:
-            corrupt_meas_pose = node.pose.to_matrix()
+        node.pose = type(node.pose).from_matrix(transform @ node.pose.to_matrix())
 
-        if node.type != utils.NodeType.POSE:
-            continue
-
-        corrupt_T_node = np.linalg.inv(corrupt_meas_pose) @ node.pose.to_matrix()
-        if type(node.pose) is utils.Pose2D:
-            node.pose = utils.Pose2D.from_matrix(
-                corrupt_meas_pose @ delta_2d.to_matrix() @ corrupt_T_node
-            )
-        else:
-            node.pose = utils.Pose3D.from_matrix(
-                corrupt_meas_pose @ delta_3d.to_matrix() @ corrupt_T_node
-            )
-
-    return corrupted_pose_graph
+    return corrupted
 
 
 def main():

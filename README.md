@@ -46,6 +46,9 @@ To run with GNC (Graduated Non-Convexity) with some inlier probability (0.7)
 python -m kimera_rpgo.experiments.simple_example <input-g2o> <output-g2o> -nls -g 0.7
 ```
 
+Run a configured comparison with `python -m kimera_rpgo.experiments.comparison_experiment <config-yaml>`.
+Comparison metrics require synthetic outliers to follow the reference edges in the input graph.
+
 ## Solver configuration
 
 To configure RPGO, fill out the section(s) of the `SolverConfig` struct corresponding to your choice of solver:

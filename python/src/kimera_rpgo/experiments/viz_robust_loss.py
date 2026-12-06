@@ -1,8 +1,8 @@
 import argparse
-import os
+from pathlib import Path
 
-import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import pyplot as plt
 
 import kimera_rpgo
 
@@ -49,11 +49,12 @@ def get_loss_function(loss_str: str):
         return kimera_rpgo.robust_loss.GemanMcClure()
     if loss_str == "max_consensus":
         return kimera_rpgo.robust_loss.MaxConsensus()
+    raise ValueError(f"Unknown robust loss: {loss_str}")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Visualize Robust Loss")
-    parser.add_argument("output", help="Experiment config yaml")
+    parser.add_argument("output", type=Path, help="Experiment config yaml")
     args = parser.parse_args()
 
     loss_to_plot = [
@@ -91,7 +92,7 @@ def main():
         plot_loss(ax, lf)
         ax.axis("off")
         if save_separate:
-            plt.savefig(os.path.join(args.output, f"{name}_loss.png"))
+            plt.savefig(args.output / f"{name}_loss.png")
             fig = plt.figure()
         else:
             ax.set_title(f"{name} loss")
@@ -104,7 +105,7 @@ def main():
         plot_influence(ax, lf)
         ax.axis("off")
         if save_separate:
-            plt.savefig(os.path.join(args.output, f"{name}_influence.png"))
+            plt.savefig(args.output / f"{name}_influence.png")
             fig = plt.figure()
         else:
             ax.set_title(f"{name} influence")

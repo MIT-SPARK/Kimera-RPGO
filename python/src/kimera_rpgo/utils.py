@@ -53,7 +53,6 @@ class Pose2D:
     def __init__(self, *args):
         if len(args) == 3:
             self.x, self.y, self.theta = args[0], args[1], args[2]
-
         if len(args) == 1:
             # parse g2o line
             if args[0].startswith("VERTEX"):
@@ -74,7 +73,6 @@ class Pose2D:
                     self.theta = 0
             else:
                 raise ValueError("Unknown pose type from g2o string")
-
         elif len(args) != 3:
             raise ValueError("Pose2D expects x, y, theta or a G2O record")
 
@@ -124,7 +122,6 @@ class Pose3D:
     def __init__(self, *args):
         if len(args) == 2:
             self.t, self.R = args[0], args[1]
-
         if len(args) == 1:
             # parse g2o line
             if args[0].startswith("VERTEX"):
@@ -143,10 +140,8 @@ class Pose3D:
                     self.R = Rot.from_quat(quat)
                 else:
                     self.R = Rot.from_quat([0, 0, 0, 1])
-
             else:
                 raise ValueError("Unknown pose type from g2o string")
-
         elif len(args) != 2:
             raise ValueError("Pose3D expects translation and rotation or a G2O record")
 
@@ -162,7 +157,6 @@ class Pose3D:
             R = Rot.identity()
         else:
             R = Rot.random()
-
         return cls(t, R)
 
     @classmethod
@@ -203,13 +197,11 @@ class Node:
             entries.append("VERTEX_XY")
         else:
             raise ValueError("Unhandled node type when writing to g2o")
-
         entries.append(str(self.key))
         entries.append(str(self.pose.x))
         entries.append(str(self.pose.y))
         if self.type == NodeType.POSE:
             entries.append(str(self.pose.theta))
-
         return " ".join(entries)
 
     def g2o_str_3d(self):
@@ -220,13 +212,11 @@ class Node:
             entries.append("VERTEX_TRACKXYZ")
         else:
             raise ValueError("Unhandled node type when writing to g2o")
-
         entries.append(str(self.key))
         entries.extend([str(self.pose.t[i]) for i in range(3)])
         if self.type == NodeType.POSE:
             quat = self.pose.R.as_quat()
             entries.extend([str(quat[i]) for i in range(4)])
-
         return " ".join(entries)
 
 
@@ -252,14 +242,12 @@ class Edge:
             entries.append("EDGE_SE2_XY")
         else:
             raise ValueError("Unhandled edge type when writing to g2o")
-
         entries.append(str(self.key_from))
         entries.append(str(self.key_to))
         entries.append(str(self.pose.x))
         entries.append(str(self.pose.y))
         if self.type != EdgeType.LANDMARK:
             entries.append(str(self.pose.theta))
-
         entries.extend([str(c) for c in self.covar])
         return " ".join(entries)
 
@@ -271,14 +259,12 @@ class Edge:
             entries.append("EDGE_SE3_TRACKXYZ")
         else:
             raise ValueError("Unhandled edge type when writing to g2o")
-
         entries.append(str(self.key_from))
         entries.append(str(self.key_to))
         entries.extend([str(self.pose.t[i]) for i in range(3)])
         if self.type != EdgeType.LANDMARK:
             quat = self.pose.R.as_quat()
             entries.extend([str(quat[i]) for i in range(4)])
-
         entries.extend([str(c) for c in self.covar])
         return " ".join(entries)
 
@@ -326,7 +312,6 @@ def node_from_g2o_vertex(g2o_line, is_3d):
             node_type = NodeType.LANDMARK
         else:
             raise ValueError("Unhandled input node type {}".format(g2o_line.split()[0]))
-
         key = int(g2o_line.split()[1])
         pose = Pose2D(g2o_line)
         return Node(key, node_type, pose)
@@ -337,7 +322,6 @@ def node_from_g2o_vertex(g2o_line, is_3d):
             node_type = NodeType.LANDMARK
         else:
             raise ValueError("Unhandled input node type {}".format(g2o_line.split()[0]))
-
         key = int(g2o_line.split()[1])
         pose = Pose3D(g2o_line)
         return Node(key, node_type, pose)
@@ -362,14 +346,12 @@ def edge_from_g2o_edge(g2o_line, is_3d):
                 edge_type = EdgeType.ODOM
             else:
                 edge_type = EdgeType.LOOP_CLOSURE
-
             covar = [float(c) for c in g2o_line.split()[6:12]]
         elif g2o_line.split()[0] == "EDGE_SE2_XY":
             edge_type = EdgeType.LANDMARK
             covar = [float(c) for c in g2o_line.split()[5:8]]
         else:
             raise ValueError("Unhandled input edge type {}".format(g2o_line.split()[0]))
-
         pose = Pose2D(g2o_line)
         return Edge(kf, kt, edge_type, pose, covar)
     else:
@@ -380,14 +362,12 @@ def edge_from_g2o_edge(g2o_line, is_3d):
                 edge_type = EdgeType.ODOM
             else:
                 edge_type = EdgeType.LOOP_CLOSURE
-
             covar = [float(c) for c in g2o_line.split()[10:31]]
         elif g2o_line.split()[0] == "EDGE_SE3_TRACKXYZ":
             edge_type = EdgeType.LANDMARK
             covar = [float(c) for c in g2o_line.split()[6:12]]
         else:
             raise ValueError("Unhandled input edge type {}".format(g2o_line.split()[0]))
-
         pose = Pose3D(g2o_line)
         return Edge(kf, kt, edge_type, pose, covar)
 
@@ -399,13 +379,11 @@ def read_pose_graph_from_g2o(filename, is_3d):
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
-
             try:
                 if line.startswith("VERTEX"):
                     node = node_from_g2o_vertex(line, is_3d)
                     if node.key in graph.nodes:
                         raise ValueError(f"Duplicate vertex {node.key}")
-
                     graph.add_node(node)
                 elif line.startswith("EDGE"):
                     graph.add_edge(edge_from_g2o_edge(line, is_3d))
@@ -426,10 +404,8 @@ def edge_weights(graph, log):
     weights = log.get("edge_weights")
     if weights is None:
         raise ValueError("Log has no final edge_weights; rerun the optimization")
-
     if len(weights) != len(graph.edges) or any(
         not math.isfinite(weight) for weight in weights
     ):
         raise ValueError("Final weights must be finite and match the graph edges")
-
     return weights

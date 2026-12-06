@@ -11,6 +11,7 @@
 #include "kimera_rpgo/solver/gradient_solver.h"
 #include "kimera_rpgo/solver/least_squares_solver.h"
 #include "kimera_rpgo/utils/g2o.h"
+#include "kimera_rpgo/utils/pose_4dof.h"
 #include "kimera_rpgo/utils/utils.h"
 using json = nlohmann::json;
 
@@ -213,6 +214,16 @@ void Rpgo::Impl::setCorruptedOdom(size_t index) {
 
 void Rpgo::Impl::run() {
   resetResult();
+  if (config_.use_pcm) {
+    for (const auto& [key, value] : initial_) {
+      if (dynamic_cast<const gtsam::GenericValue<gtsam::Pose4DoF>*>(&value)) {
+        throw std::invalid_argument(
+            "PCM does not support Pose4DoF factors; disable use_pcm or use "
+            "Pose3");
+      }
+    }
+  }
+
   auto consistent_factors = factors_;
   gtsam::Values initialized;
   std::optional<Pcm> pcm;
@@ -272,6 +283,12 @@ void Rpgo::Impl::printSummary() const {
 void Rpgo::Impl::writeResult(const std::string& output_g2o) const {
   if (!has_result_ && (!initial_.empty() || !factors_.empty())) {
     throw std::runtime_error("No result available for the current input");
+  }
+
+  for (const auto& [key, value] : result_) {
+    if (dynamic_cast<const gtsam::GenericValue<gtsam::Pose4DoF>*>(&value)) {
+      throw std::invalid_argument("G2O export does not support Pose4DoF graphs");
+    }
   }
 
   saveG2o(factors_, result_, output_g2o);

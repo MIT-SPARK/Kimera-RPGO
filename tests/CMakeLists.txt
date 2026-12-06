@@ -10,6 +10,7 @@ add_executable(test_${PROJECT_NAME}
   test_least_squares.cpp
   test_pcm.cpp
   test_pose_4dof.cpp
+  test_pose_graph_4dof.cpp
   test_solver_config.cpp
   test_rpgo.cpp
 )

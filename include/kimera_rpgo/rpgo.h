@@ -44,9 +44,10 @@ class Rpgo {
 
   void setCorruptedOdom(size_t index);
 
+  //! Disable PCM for graphs containing Pose4DoF values.
   void run();
 
-  //! Requires a successful run for nonempty input.
+  //! Requires a successful run for nonempty input; Pose4DoF export is unsupported.
   void writeResult(const std::string& output_g2o) const;
 
   //! Log statistics with edge_weights aligned to the edges in writeResult().

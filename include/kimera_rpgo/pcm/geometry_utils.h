@@ -12,6 +12,7 @@
 #include <map>
 #include <vector>
 
+#include "kimera_rpgo/pcm/pose.h"
 #include "kimera_rpgo/utils/utils.h"
 namespace kimera_rpgo {
 
@@ -40,16 +41,6 @@ static size_t getDim() {
   T sample_object;
   return sample_object.dimension;
 }
-
-struct Pose {
-  using Ptr = std::unique_ptr<Pose>;
-  virtual ~Pose() = default;
-  virtual Pose::Ptr compose(const Pose::Ptr& other) const = 0;
-
-  virtual Pose::Ptr inverse() const = 0;
-
-  virtual Pose::Ptr between(const Pose::Ptr& other) const = 0;
-};
 
 /** \struct PoseWithCovariance
  *  \brief Structure to store a pose and its covariance data

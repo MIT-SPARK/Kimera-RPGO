@@ -79,7 +79,7 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           python3 -m venv --system-site-packages wheel-env
-          wheel-env/bin/pip install build scikit-build-core pybind11
+          wheel-env/bin/pip install build scikit-build-core pybind11 ninja
           wheel-env/bin/python -m build --wheel --no-isolation src/kimera_rpgo --outdir wheels
           wheel-env/bin/pip install wheels/*.whl
           wheel-env/bin/python -m pytest -v src/kimera_rpgo/python/tests

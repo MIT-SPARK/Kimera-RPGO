@@ -1,11 +1,105 @@
 #include "kimera_rpgo/pcm/pcm.h"
 
+#include <gtsam/nonlinear/NonlinearFactorGraph.h>
 #include <gtsam/slam/BetweenFactor.h>
 #include <gtsam_unstable/slam/PoseToPointFactor.h>
 
+#include <list>
+
+#include "kimera_rpgo/pcm/geometry_utils.h"
+#include "kimera_rpgo/pcm/graph_utils.h"
 #include "kimera_rpgo/utils/utils.h"
 
 namespace kimera_rpgo {
+
+struct PcmMeasurements {
+  gtsam::NonlinearFactorGraph factors;
+  gtsam::NonlinearFactorGraph consistent_factors;
+  gtsam::Matrix adj_matrix;
+  std::vector<size_t> indices;
+  std::vector<size_t> consistent_indices;
+};
+
+class Pcm::Impl {
+ public:
+  Impl(const PcmConfig& config);
+  ~Impl();
+
+  void processBatch(
+      const gtsam::NonlinearFactorGraph& factors,
+      const std::set<size_t>& corrupted_odom_indices = std::set<size_t>{});
+
+  void processIncremental(const gtsam::NonlinearFactorGraph& new_factors);
+
+  inline const gtsam::NonlinearFactorGraph& getInlierGraph() const { return result_; }
+
+  inline const std::vector<size_t>& getInlierIndices() const { return inlier_indices_; }
+
+ private:
+  void addLoopClosure(const gtsam::NonlinearFactor::shared_ptr& factor, size_t index);
+
+  void addLandmarkMeasurement(const gtsam::NonlinearFactor::shared_ptr& factor,
+                              size_t index);
+
+  Pose::Ptr getBetweenFactorPose(
+      const gtsam::NonlinearFactor::shared_ptr& factor) const;
+
+  Pose::Ptr getLandmarkFactorPose(
+      const gtsam::NonlinearFactor::shared_ptr& factor) const;
+
+  void initOdometryPose2(const gtsam::Key& key);
+
+  void initOdometryPose3(const gtsam::Key& key);
+
+  void startNewOdomBackbone();
+
+  void addOdometry(const gtsam::NonlinearFactor::shared_ptr& factor);
+
+  Pose::Ptr getOdomBackbone(const gtsam::Key& key_i, const gtsam::Key& key_j) const;
+
+  bool checkOdomThreshold(const Pose::Ptr& error) const;
+
+  bool checkThreshold(const Pose::Ptr& error) const;
+
+  bool checkOdomConsistent(const gtsam::NonlinearFactor::shared_ptr& factor) const;
+
+  bool checkPairwiseConsistent(
+      const gtsam::NonlinearFactor::shared_ptr& factor_ij,
+      const gtsam::NonlinearFactor::shared_ptr& factor_kl) const;
+
+  bool checkLandmarkPairwiseConsistent(
+      const gtsam::NonlinearFactor::shared_ptr& factor_il,
+      const gtsam::NonlinearFactor::shared_ptr& factor_jl) const;
+
+  size_t callMaxClique(const gtsam::Matrix& adj_matrix,
+                       std::vector<int>& inliers) const;
+
+  void findInliers();
+
+  void buildInlierGraph();
+
+ private:
+  PcmConfig config_;
+
+  // Book-keeping
+  std::list<size_t> odom_indices_;
+  std::list<size_t> other_indices_;
+
+  // maps first key to the stable backbone
+  // TODO(Yun) maybe write odom backbone class?
+  std::map<gtsam::Key, Trajectory> odometry_backbone_;
+  bool start_new_odom_backbone_ = true;
+
+  PcmMeasurements loop_closures_;
+
+  std::map<gtsam::Key, PcmMeasurements> landmarks_;
+
+  gtsam::NonlinearFactorGraph factors_;
+
+  gtsam::NonlinearFactorGraph result_;
+  std::vector<size_t> inlier_indices_;
+};
+
 using gtsam::BetweenFactor;
 using gtsam::NonlinearFactor;
 using gtsam::NonlinearFactorGraph;
@@ -76,11 +170,11 @@ MeasurementType getMeasurementType(const NonlinearFactor::shared_ptr& factor) {
   return MeasurementType::OTHER;
 }
 
-Pcm::Pcm(const PcmConfig& config) : config_(config) {}
-Pcm::~Pcm() {}
+Pcm::Impl::Impl(const PcmConfig& config) : config_(config) {}
+Pcm::Impl::~Impl() {}
 
-void Pcm::processBatch(const NonlinearFactorGraph& factors,
-                       const std::set<size_t>& corrupted_odom_indices) {
+void Pcm::Impl::processBatch(const NonlinearFactorGraph& factors,
+                             const std::set<size_t>& corrupted_odom_indices) {
   factors_.add(factors);
   for (size_t i = 0; i < factors.size(); ++i) {
     const auto& factor = factors.at(i);
@@ -114,11 +208,12 @@ void Pcm::processBatch(const NonlinearFactorGraph& factors,
   buildInlierGraph();
 }
 
-void Pcm::processIncremental(const NonlinearFactorGraph& /*new_factors*/) {
+void Pcm::Impl::processIncremental(const NonlinearFactorGraph& /*new_factors*/) {
   std::invalid_argument("Pcm::processIncremental not implemented");
 }
 
-void Pcm::addLoopClosure(const NonlinearFactor::shared_ptr& factor, size_t index) {
+void Pcm::Impl::addLoopClosure(const NonlinearFactor::shared_ptr& factor,
+                               size_t index) {
   if (config_.odom_check) {
     if (!checkOdomConsistent(factor)) {
       return;
@@ -143,8 +238,8 @@ void Pcm::addLoopClosure(const NonlinearFactor::shared_ptr& factor, size_t index
   loop_closures_.adj_matrix = new_adj_matrix;
 }
 
-void Pcm::addLandmarkMeasurement(const NonlinearFactor::shared_ptr& factor,
-                                 size_t index) {
+void Pcm::Impl::addLandmarkMeasurement(const NonlinearFactor::shared_ptr& factor,
+                                       size_t index) {
   gtsam::Key ldmk_key = factor->back();
   if (!landmarks_.count(ldmk_key)) {
     landmarks_[ldmk_key] = PcmMeasurements();
@@ -169,7 +264,7 @@ void Pcm::addLandmarkMeasurement(const NonlinearFactor::shared_ptr& factor,
   landmarks_[ldmk_key].adj_matrix = new_adj_matrix;
 }
 
-void Pcm::initOdometryPose2(const gtsam::Key& key) {
+void Pcm::Impl::initOdometryPose2(const gtsam::Key& key) {
   if (config_.metric_type == PcmConfig::MetricType::NODE) {
     odometry_backbone_.rbegin()->second.poses[key] =
         std::make_unique<PoseWithNode<Pose2>>();
@@ -179,7 +274,7 @@ void Pcm::initOdometryPose2(const gtsam::Key& key) {
   }
 }
 
-void Pcm::initOdometryPose3(const gtsam::Key& key) {
+void Pcm::Impl::initOdometryPose3(const gtsam::Key& key) {
   if (config_.metric_type == PcmConfig::MetricType::NODE) {
     odometry_backbone_.rbegin()->second.poses[key] =
         std::make_unique<PoseWithNode<Pose3>>();
@@ -189,8 +284,8 @@ void Pcm::initOdometryPose3(const gtsam::Key& key) {
   }
 }
 
-void Pcm::startNewOdomBackbone() { start_new_odom_backbone_ = true; }
-void Pcm::addOdometry(const NonlinearFactor::shared_ptr& factor) {
+void Pcm::Impl::startNewOdomBackbone() { start_new_odom_backbone_ = true; }
+void Pcm::Impl::addOdometry(const NonlinearFactor::shared_ptr& factor) {
   const auto& prev = factor->front();
   const auto& curr = factor->back();
 
@@ -212,7 +307,8 @@ void Pcm::addOdometry(const NonlinearFactor::shared_ptr& factor) {
   current_backbone.poses[curr] = current_backbone.poses.at(prev)->compose(odom_delta);
 }
 
-Pose::Ptr Pcm::getBetweenFactorPose(const NonlinearFactor::shared_ptr& factor) const {
+Pose::Ptr Pcm::Impl::getBetweenFactorPose(
+    const NonlinearFactor::shared_ptr& factor) const {
   if (factor_is_underlying_type<BetweenFactor<Pose3>>(factor)) {
     const auto& between_3d = *factor_pointer_cast<BetweenFactor<Pose3>>(factor);
     if (config_.metric_type == PcmConfig::MetricType::NODE) {
@@ -236,7 +332,8 @@ Pose::Ptr Pcm::getBetweenFactorPose(const NonlinearFactor::shared_ptr& factor) c
   }
 }
 
-Pose::Ptr Pcm::getLandmarkFactorPose(const NonlinearFactor::shared_ptr& factor) const {
+Pose::Ptr Pcm::Impl::getLandmarkFactorPose(
+    const NonlinearFactor::shared_ptr& factor) const {
   if (factor_is_underlying_type<PoseToPointFactor<Pose3, Point3>>(factor)) {
     const auto& ldmk_meas_3d = *factor_pointer_cast<PoseToPointFactor<Pose3>>(factor);
     if (config_.metric_type == PcmConfig::MetricType::NODE) {
@@ -261,7 +358,7 @@ Pose::Ptr Pcm::getLandmarkFactorPose(const NonlinearFactor::shared_ptr& factor) 
   }
 }
 
-bool Pcm::checkOdomThreshold(const Pose::Ptr& error) const {
+bool Pcm::Impl::checkOdomThreshold(const Pose::Ptr& error) const {
   if (config_.metric_type == PcmConfig::MetricType::NODE) {
     if (pose_is_underlying_type<PoseWithNode<Pose2>>(error)) {
       auto pose_with_node = pose_pointer_cast<PoseWithNode<Pose2>>(error);
@@ -286,7 +383,7 @@ bool Pcm::checkOdomThreshold(const Pose::Ptr& error) const {
   }
 }
 
-bool Pcm::checkThreshold(const Pose::Ptr& error) const {
+bool Pcm::Impl::checkThreshold(const Pose::Ptr& error) const {
   if (config_.metric_type == PcmConfig::MetricType::NODE) {
     if (pose_is_underlying_type<PoseWithNode<Pose2>>(error)) {
       auto pose_with_node = pose_pointer_cast<PoseWithNode<Pose2>>(error);
@@ -311,7 +408,8 @@ bool Pcm::checkThreshold(const Pose::Ptr& error) const {
   }
 }
 
-Pose::Ptr Pcm::getOdomBackbone(const gtsam::Key& key_i, const gtsam::Key& key_j) const {
+Pose::Ptr Pcm::Impl::getOdomBackbone(const gtsam::Key& key_i,
+                                     const gtsam::Key& key_j) const {
   // Try get odom backbone measurement between i and j
   // Return false if no backbone exists between the two
   auto i_upper = odometry_backbone_.upper_bound(key_i);
@@ -323,7 +421,7 @@ Pose::Ptr Pcm::getOdomBackbone(const gtsam::Key& key_i, const gtsam::Key& key_j)
   return std::prev(i_upper)->second.getBetween(key_i, key_j);
 }
 
-bool Pcm::checkOdomConsistent(const NonlinearFactor::shared_ptr& factor) const {
+bool Pcm::Impl::checkOdomConsistent(const NonlinearFactor::shared_ptr& factor) const {
   const auto& key_i = factor->front();
   const auto& key_j = factor->back();
   Pose::Ptr pij_odom = getOdomBackbone(key_i, key_j);
@@ -337,8 +435,9 @@ bool Pcm::checkOdomConsistent(const NonlinearFactor::shared_ptr& factor) const {
   return checkThreshold(loop);
 }
 
-bool Pcm::checkPairwiseConsistent(const NonlinearFactor::shared_ptr& factor_ij,
-                                  const NonlinearFactor::shared_ptr& factor_kl) const {
+bool Pcm::Impl::checkPairwiseConsistent(
+    const NonlinearFactor::shared_ptr& factor_ij,
+    const NonlinearFactor::shared_ptr& factor_kl) const {
   auto key_i = factor_ij->front();
   auto key_j = factor_ij->back();
   auto key_k = factor_kl->front();
@@ -375,7 +474,7 @@ bool Pcm::checkPairwiseConsistent(const NonlinearFactor::shared_ptr& factor_ij,
   return checkThreshold(loop);
 }
 
-bool Pcm::checkLandmarkPairwiseConsistent(
+bool Pcm::Impl::checkLandmarkPairwiseConsistent(
     const NonlinearFactor::shared_ptr& factor_il,
     const NonlinearFactor::shared_ptr& factor_jl) const {
   auto key_i = factor_il->front();
@@ -393,8 +492,8 @@ bool Pcm::checkLandmarkPairwiseConsistent(
   return checkThreshold(loop);
 }
 
-size_t Pcm::callMaxClique(const gtsam::Matrix& adj_matrix,
-                          std::vector<int>& inliers) const {
+size_t Pcm::Impl::callMaxClique(const gtsam::Matrix& adj_matrix,
+                                std::vector<int>& inliers) const {
   switch (config_.max_clique_mode) {
     case (PcmConfig::MaxCliqueMode::EXACT):
       return findMaxClique(adj_matrix, inliers);
@@ -409,7 +508,7 @@ size_t Pcm::callMaxClique(const gtsam::Matrix& adj_matrix,
   }
 }
 
-void Pcm::findInliers() {
+void Pcm::Impl::findInliers() {
   // Reset consistent factors
   loop_closures_.consistent_factors = NonlinearFactorGraph();
   std::vector<int> inlier_indices;
@@ -432,7 +531,7 @@ void Pcm::findInliers() {
   }
 }
 
-void Pcm::buildInlierGraph() {
+void Pcm::Impl::buildInlierGraph() {
   inlier_indices_ = std::vector<size_t>();
 
   for (const auto& ind : odom_indices_) {
@@ -457,4 +556,25 @@ void Pcm::buildInlierGraph() {
     result_.add(factors_[idx]);
   }
 }
+
+Pcm::Pcm(const PcmConfig& config) : impl_(std::make_unique<Impl>(config)) {}
+Pcm::~Pcm() = default;
+
+void Pcm::processBatch(const gtsam::NonlinearFactorGraph& factors,
+                       const std::set<size_t>& corrupted_odom_indices) {
+  impl_->processBatch(factors, corrupted_odom_indices);
+}
+
+void Pcm::processIncremental(const gtsam::NonlinearFactorGraph& factors) {
+  impl_->processIncremental(factors);
+}
+
+const gtsam::NonlinearFactorGraph& Pcm::getInlierGraph() const {
+  return impl_->getInlierGraph();
+}
+
+const std::vector<size_t>& Pcm::getInlierIndices() const {
+  return impl_->getInlierIndices();
+}
+
 }  // namespace kimera_rpgo

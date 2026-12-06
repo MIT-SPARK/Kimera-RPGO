@@ -1,11 +1,13 @@
 #pragma once
 
-#include <Eigen/Dense>
+#include <gtsam/inference/Key.h>
+
+#include <Eigen/Core>
 #include <map>
 #include <unordered_map>
 #include <vector>
 
-#include "kimera_rpgo/pcm/geometry_utils.h"
+#include "kimera_rpgo/pcm/pose.h"
 
 namespace kimera_rpgo {
 

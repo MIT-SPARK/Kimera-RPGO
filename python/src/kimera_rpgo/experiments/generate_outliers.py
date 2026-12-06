@@ -1,8 +1,9 @@
 import argparse
 import random
 
-import kimera_rpgo.utils as utils
 import numpy as np
+
+import kimera_rpgo.utils as utils
 
 
 def generate_outlier_loop_closure(

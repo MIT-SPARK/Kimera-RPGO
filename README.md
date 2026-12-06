@@ -27,22 +27,23 @@ GTSAM must be available when building and running the Python bindings.
 To load and display point clouds, install Open3D with `pip install '.[pointcloud]'`.
 
 ## Experiment
-Simple example is given in `experiments/simple_example.py`
+After installing the Python package, run experiment tools as modules.
+A simple example is available as `kimera_rpgo.experiments.simple_example`.
 For example, using a nonlinear least squares solver simply do
 ```bash
-python experiments/simple_example.py <input-g2o> <output-g2o> -nls
+python -m kimera_rpgo.experiments.simple_example <input-g2o> <output-g2o> -nls
 ```
 To run with a Huber loss
 ```bash
-python experiments/simple_example.py <input-g2o> <output-g2o> -nls -r huber
+python -m kimera_rpgo.experiments.simple_example <input-g2o> <output-g2o> -nls -r huber
 ```
 Gradient descent is also supported
 ```bash
-python experiments/simple_example.py <input-g2o> <output-g2o> -gd
+python -m kimera_rpgo.experiments.simple_example <input-g2o> <output-g2o> -gd
 ```
 To run with GNC (Graduated Non-Convexity) with some inlier probability (0.7)
 ```bash
-python experiments/simple_example.py <input-g2o> <output-g2o> -nls -g 0.7
+python -m kimera_rpgo.experiments.simple_example <input-g2o> <output-g2o> -nls -g 0.7
 ```
 
 ## Solver configuration

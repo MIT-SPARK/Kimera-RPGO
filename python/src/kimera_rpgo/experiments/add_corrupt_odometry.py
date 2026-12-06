@@ -1,7 +1,8 @@
 import argparse
 
-import kimera_rpgo.utils as utils
 import numpy as np
+
+import kimera_rpgo.utils as utils
 
 
 def add_corrupt_odom(pose_graph: utils.Graph, corrupt_odom_idx: int) -> utils.Graph:

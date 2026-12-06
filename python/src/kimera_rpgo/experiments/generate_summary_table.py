@@ -2,12 +2,12 @@ import argparse
 import json
 import os
 
-import kimera_rpgo
-import metric_utils
 import yaml
 from tabulate import tabulate
 
-from utils import DataConfig, ExpConfig
+import kimera_rpgo
+from kimera_rpgo.experiments import metric_utils
+from kimera_rpgo.experiments.utils import DataConfig, ExpConfig
 
 
 class TableGenerator:

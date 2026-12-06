@@ -1,5 +1,6 @@
-import kimera_rpgo
 import numpy as np
+
+import kimera_rpgo
 
 
 def compute_rmse(gt_pg: kimera_rpgo.utils.Graph, res_pg: kimera_rpgo.utils.Graph):

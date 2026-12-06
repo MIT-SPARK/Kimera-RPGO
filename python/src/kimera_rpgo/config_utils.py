@@ -1,6 +1,6 @@
 """Conversions shared by Python examples and experiments."""
 
-from ._kimera_rpgo_bindings import LossType
+from kimera_rpgo._kimera_rpgo_bindings import LossType
 
 
 def cost_from_str(cost_str):

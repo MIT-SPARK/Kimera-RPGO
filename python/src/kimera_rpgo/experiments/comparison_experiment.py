@@ -3,12 +3,12 @@ import json
 import os
 import shutil
 
-import kimera_rpgo
 import matplotlib.pyplot as plt
-import viz_g2o
 import yaml
 
-from utils import DataConfig, ExpConfig, label_factors
+import kimera_rpgo
+from kimera_rpgo.experiments import viz_g2o
+from kimera_rpgo.experiments.utils import DataConfig, ExpConfig, label_factors
 
 plt.rcParams.update({"font.size": 12})
 

@@ -1,9 +1,10 @@
 import argparse
 import os
 
-import kimera_rpgo
 import matplotlib.pyplot as plt
 import numpy as np
+
+import kimera_rpgo
 
 
 def plot_loss(ax, loss_func, resolution=0.1, min_limit=-5, max_limit=5):

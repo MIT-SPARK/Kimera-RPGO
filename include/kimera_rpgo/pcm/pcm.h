@@ -13,6 +13,10 @@ class NonlinearFactorGraph;
 
 namespace kimera_rpgo {
 
+namespace detail {
+class Pcm;
+}  // namespace detail
+
 class Pcm {
  public:
   Pcm(const PcmConfig& config);
@@ -26,8 +30,7 @@ class Pcm {
   const std::vector<size_t>& getInlierIndices() const;
 
  private:
-  class Impl;
-  std::unique_ptr<Impl> impl_;
+  std::unique_ptr<detail::Pcm> impl_;
 };
 
 }  // namespace kimera_rpgo

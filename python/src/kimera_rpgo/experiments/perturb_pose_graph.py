@@ -1,7 +1,8 @@
 import argparse
 
-import kimera_rpgo.utils as utils
 import numpy as np
+
+import kimera_rpgo.utils as utils
 
 
 def perturb_graph(

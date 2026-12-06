@@ -61,6 +61,7 @@ def main():
     test.loadG2o(args.g2o, args.is_3d)
 
     # Run optimizer
+    test.fixFirstPose(args.is_3d)
     test.run()
 
     # Save output

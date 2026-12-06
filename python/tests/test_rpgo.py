@@ -6,12 +6,10 @@ from pathlib import Path
 import kimera_rpgo as rpgo
 import pytest
 
-DATA = Path(__file__).parents[2] / "tests" / "data"
 
-
-def test_saved_weights_exclude_the_prior(tmp_path):
+def test_saved_weights_exclude_the_prior(data_dir, tmp_path):
     runner = rpgo.Rpgo(rpgo.RpgoConfig(), False)
-    runner.loadG2o(str(DATA / "test_2d.g2o"), False)
+    runner.loadG2o(str(data_dir / "test_2d.g2o"), False)
     runner.fixFirstPose(False)
     runner.run()
     output = tmp_path / "log.json"
@@ -19,11 +17,11 @@ def test_saved_weights_exclude_the_prior(tmp_path):
     assert json.loads(output.read_text())["edge_weights"] == [1] * 9
 
 
-def test_saved_weights_follow_serialized_pcm_edge_order(tmp_path):
+def test_saved_weights_follow_serialized_pcm_edge_order(data_dir, tmp_path):
     config = rpgo.RpgoConfig()
     config.use_pcm = True
     runner = rpgo.Rpgo(config, False)
-    runner.loadG2o(str(DATA / "test_2d_robust.g2o"), False)
+    runner.loadG2o(str(data_dir / "test_2d_robust.g2o"), False)
     runner.fixFirstPose(False)
     runner.run()
     graph = tmp_path / "result.g2o"
@@ -41,11 +39,11 @@ def test_saved_weights_follow_serialized_pcm_edge_order(tmp_path):
     assert weights == pytest.approx([1] * 9 + [0, 1, 1])
 
 
-def test_pcm_state_does_not_accumulate_across_runs():
+def test_pcm_state_does_not_accumulate_across_runs(data_dir):
     config = rpgo.RpgoConfig()
     config.use_pcm = True
     runner = rpgo.Rpgo(config, False)
-    runner.loadG2o(str(DATA / "test_2d_robust.g2o"), False)
+    runner.loadG2o(str(data_dir / "test_2d_robust.g2o"), False)
     runner.fixFirstPose(False)
     runner.run()
     assert runner.getInlierWeights() == pytest.approx([1] * 9 + [0, 1, 1, 1])
@@ -53,18 +51,18 @@ def test_pcm_state_does_not_accumulate_across_runs():
     assert runner.getInlierWeights() == pytest.approx([1] * 9 + [0, 1, 1, 1])
 
 
-def test_callback_can_be_cleared_after_clear():
+def test_callback_can_be_cleared_after_clear(data_dir):
     runner = rpgo.Rpgo(rpgo.RpgoConfig(), False)
     iterations = []
     runner.setIterationCallback(lambda i, before, after: iterations.append(after))
-    runner.loadG2o(str(DATA / "test_2d.g2o"), False)
+    runner.loadG2o(str(data_dir / "test_2d.g2o"), False)
     runner.fixFirstPose(False)
     runner.run()
     assert iterations
     previous = len(iterations)
     runner.clear()
     runner.setIterationCallback(None)
-    runner.loadG2o(str(DATA / "test_2d.g2o"), False)
+    runner.loadG2o(str(data_dir / "test_2d.g2o"), False)
     runner.fixFirstPose(False)
     runner.run()
     assert len(iterations) == previous
@@ -83,9 +81,9 @@ def test_save_empty_graph_and_log_before_input(tmp_path):
     assert graph.read_text() == ""
 
 
-def test_failed_run_discards_results_and_can_be_retried(tmp_path):
+def test_failed_run_discards_results_and_can_be_retried(data_dir, tmp_path):
     runner = rpgo.Rpgo(rpgo.RpgoConfig(), False)
-    runner.loadG2o(str(DATA / "test_2d.g2o"), False)
+    runner.loadG2o(str(data_dir / "test_2d.g2o"), False)
     runner.fixFirstPose(False)
     runner.run()
     assert runner.getInlierWeights() == [1] * 10
@@ -111,15 +109,15 @@ def test_failed_run_discards_results_and_can_be_retried(tmp_path):
     assert runner.getInlierWeights() == [1] * 10
 
 
-def test_loading_a_graph_discards_the_previous_result(tmp_path):
+def test_loading_a_graph_discards_the_previous_result(data_dir, tmp_path):
     config = rpgo.RpgoConfig()
     config.use_pcm = True
     runner = rpgo.Rpgo(config, False)
-    runner.loadG2o(str(DATA / "test_2d.g2o"), False)
+    runner.loadG2o(str(data_dir / "test_2d.g2o"), False)
     runner.fixFirstPose(False)
     runner.run()
     assert runner.getInlierWeights() == [1] * 10
-    runner.loadG2o(str(DATA / "test_2d_robust.g2o"), False)
+    runner.loadG2o(str(data_dir / "test_2d_robust.g2o"), False)
     log = tmp_path / "log.json"
     runner.writeLog(str(log))
     assert json.loads(log.read_text())["edge_weights"] is None

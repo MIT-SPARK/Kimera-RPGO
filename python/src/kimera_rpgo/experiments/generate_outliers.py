@@ -1,8 +1,9 @@
 import argparse
 import random
 
-import kimera_rpgo.utils as utils
 import numpy as np
+
+import kimera_rpgo.utils as utils
 
 
 def generate_outlier_loop_closure(
@@ -12,20 +13,26 @@ def generate_outlier_loop_closure(
     for node in pose_graph.nodes:
         if pose_graph.nodes[node].type != utils.NodeType.POSE:
             continue
+
         pose_nodes.append(node)
 
-    # sample random nodes
-    from_node = random.choice(pose_nodes)
-    to_node = random.choice(pose_nodes)
-    while abs(to_node - from_node) < 2:
-        to_node = random.choice(pose_nodes)
+    if not pose_nodes:
+        raise ValueError("Loop-closure generation requires pose nodes")
+
+    first = min(pose_nodes)
+    last = max(pose_nodes)
+    sources = [key for key in pose_nodes if key - first >= 2 or last - key >= 2]
+    if not sources:
+        raise ValueError("Loop-closure generation requires nonadjacent poses")
+
+    from_node = random.choice(sources)
+    to_node = random.choice([key for key in pose_nodes if abs(key - from_node) >= 2])
 
     # generate edge
     if not is_3d:
         pose = utils.Pose2D.random()
     else:
         pose = utils.Pose3D.random()
-
     return utils.Edge(from_node, to_node, utils.EdgeType.LOOP_CLOSURE, pose, covar)
 
 
@@ -36,6 +43,7 @@ def generate_outlier_landmark_meas(
     for edge in pose_graph.edges:
         if edge.type == utils.EdgeType.LANDMARK:
             inlier_edges.append(edge)
+
     # sample random edge to base off of
     rand_edge = random.choice(inlier_edges).copy()
     if not is_3d:
@@ -47,6 +55,9 @@ def generate_outlier_landmark_meas(
 
 
 def add_outliers(pose_graph: utils.Graph, ratio: float, is_3d: bool) -> utils.Graph:
+    if not np.isfinite(ratio) or ratio < 0:
+        raise ValueError("Outlier ratio must be finite and nonnegative")
+
     # Count number of loop closures (non-seq pose-pose)
     # Count number of landmark measurements (pose-landmark)
     # And generate outliers for each based on ratio
@@ -77,6 +88,7 @@ def add_outliers(pose_graph: utils.Graph, ratio: float, is_3d: bool) -> utils.Gr
         outlier_pose_graph.add_edge(
             generate_outlier_landmark_meas(pose_graph, is_3d, ldmk_covar)
         )
+
     return outlier_pose_graph
 
 

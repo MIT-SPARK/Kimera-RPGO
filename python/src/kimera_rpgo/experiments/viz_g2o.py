@@ -1,10 +1,10 @@
 import argparse
 
-import kimera_rpgo.utils as utils
-import matplotlib.pyplot as plt
 import numpy as np
-import scan_utils
-from mpl_toolkits.mplot3d import Axes3D  # noqa: F401 -- registers the 3D projection
+from matplotlib import pyplot as plt
+
+import kimera_rpgo.utils as utils
+from kimera_rpgo.experiments import scan_utils
 
 
 def visualize_graph_2d(ax, graph, color_mapping):
@@ -16,6 +16,7 @@ def visualize_graph_2d(ax, graph, color_mapping):
         # Only visualize desired types
         if node.type not in color_mapping:
             continue
+
         nodes_xy.append([node.pose.x, node.pose.y])
         nodes_colors.append(color_mapping[node.type])
 
@@ -23,6 +24,7 @@ def visualize_graph_2d(ax, graph, color_mapping):
         # Only visualize desired types
         if edge.type not in color_mapping and edge.debug not in color_mapping:
             continue
+
         node_from = graph.nodes[edge.key_from]
         node_to = graph.nodes[edge.key_to]
         edges_xy.append(
@@ -44,6 +46,7 @@ def visualize_graph_2d(ax, graph, color_mapping):
             alpha=0.2,
             zorder=1,
         )
+
     if nodes_xy.shape[0] > 0:
         ax.scatter(nodes_xy[:, 0], nodes_xy[:, 1], c=nodes_colors, s=0.5, zorder=2)
 
@@ -52,6 +55,7 @@ def visualize_graph_3d(ax, graph, color_mapping, topdown=False, pcd_dir=None):
     if pcd_dir is not None:
         keyed_scans = scan_utils.load_scans(pcd_dir)
         keyed_scans.clean_scans()
+
     nodes_t = []
     edges_t = []
     nodes_colors = []
@@ -61,17 +65,18 @@ def visualize_graph_3d(ax, graph, color_mapping, topdown=False, pcd_dir=None):
         # Only visualize desired types
         if node.type not in color_mapping:
             continue
+
         nodes_t.append(node.pose.t)
         if pcd_dir is not None:
             keyed_scans.transform_scan(node.key, node.pose.to_matrix())
             scans.append(keyed_scans.get_scan(node.key))
-
         nodes_colors.append(color_mapping[node.type])
 
     for edge in graph.edges:
         # Only visualize desired types
         if edge.type not in color_mapping and edge.debug not in color_mapping:
             continue
+
         node_from = graph.nodes[edge.key_from]
         node_to = graph.nodes[edge.key_to]
         edges_t.append((node_from.pose.t, node_to.pose.t))
@@ -107,7 +112,6 @@ def visualize_graph_3d(ax, graph, color_mapping, topdown=False, pcd_dir=None):
 
         if nodes_t.shape[0] > 0:
             ax.scatter(nodes_t[:, 0], nodes_t[:, 1], c=nodes_colors, s=0.5, zorder=3)
-
     else:
         for i in range(edges_t.shape[0]):
             ax.plot3D(
@@ -118,6 +122,7 @@ def visualize_graph_3d(ax, graph, color_mapping, topdown=False, pcd_dir=None):
                 alpha=0.2,
                 zorder=1,
             )
+
         if nodes_t.shape[0] > 0:
             ax.scatter(
                 nodes_t[:, 0],

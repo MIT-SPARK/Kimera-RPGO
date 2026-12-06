@@ -197,6 +197,7 @@ class Node:
             entries.append("VERTEX_XY")
         else:
             raise ValueError("Unhandled node type when writing to g2o")
+
         entries.append(str(self.key))
         entries.append(str(self.pose.x))
         entries.append(str(self.pose.y))
@@ -212,6 +213,7 @@ class Node:
             entries.append("VERTEX_TRACKXYZ")
         else:
             raise ValueError("Unhandled node type when writing to g2o")
+
         entries.append(str(self.key))
         entries.extend([str(self.pose.t[i]) for i in range(3)])
         if self.type == NodeType.POSE:
@@ -242,6 +244,7 @@ class Edge:
             entries.append("EDGE_SE2_XY")
         else:
             raise ValueError("Unhandled edge type when writing to g2o")
+
         entries.append(str(self.key_from))
         entries.append(str(self.key_to))
         entries.append(str(self.pose.x))
@@ -259,6 +262,7 @@ class Edge:
             entries.append("EDGE_SE3_TRACKXYZ")
         else:
             raise ValueError("Unhandled edge type when writing to g2o")
+
         entries.append(str(self.key_from))
         entries.append(str(self.key_to))
         entries.extend([str(self.pose.t[i]) for i in range(3)])
@@ -312,6 +316,7 @@ def node_from_g2o_vertex(g2o_line, is_3d):
             node_type = NodeType.LANDMARK
         else:
             raise ValueError("Unhandled input node type {}".format(g2o_line.split()[0]))
+
         key = int(g2o_line.split()[1])
         pose = Pose2D(g2o_line)
         return Node(key, node_type, pose)
@@ -322,6 +327,7 @@ def node_from_g2o_vertex(g2o_line, is_3d):
             node_type = NodeType.LANDMARK
         else:
             raise ValueError("Unhandled input node type {}".format(g2o_line.split()[0]))
+
         key = int(g2o_line.split()[1])
         pose = Pose3D(g2o_line)
         return Node(key, node_type, pose)
@@ -352,6 +358,7 @@ def edge_from_g2o_edge(g2o_line, is_3d):
             covar = [float(c) for c in g2o_line.split()[5:8]]
         else:
             raise ValueError("Unhandled input edge type {}".format(g2o_line.split()[0]))
+
         pose = Pose2D(g2o_line)
         return Edge(kf, kt, edge_type, pose, covar)
     else:
@@ -368,6 +375,7 @@ def edge_from_g2o_edge(g2o_line, is_3d):
             covar = [float(c) for c in g2o_line.split()[6:12]]
         else:
             raise ValueError("Unhandled input edge type {}".format(g2o_line.split()[0]))
+
         pose = Pose3D(g2o_line)
         return Edge(kf, kt, edge_type, pose, covar)
 
@@ -379,11 +387,13 @@ def read_pose_graph_from_g2o(filename, is_3d):
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
+
             try:
                 if line.startswith("VERTEX"):
                     node = node_from_g2o_vertex(line, is_3d)
                     if node.key in graph.nodes:
                         raise ValueError(f"Duplicate vertex {node.key}")
+
                     graph.add_node(node)
                 elif line.startswith("EDGE"):
                     graph.add_edge(edge_from_g2o_edge(line, is_3d))
@@ -404,8 +414,10 @@ def edge_weights(graph, log):
     weights = log.get("edge_weights")
     if weights is None:
         raise ValueError("Log has no final edge_weights; rerun the optimization")
+
     if len(weights) != len(graph.edges) or any(
         not math.isfinite(weight) for weight in weights
     ):
         raise ValueError("Final weights must be finite and match the graph edges")
+
     return weights

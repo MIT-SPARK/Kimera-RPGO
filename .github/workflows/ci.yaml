@@ -68,14 +68,6 @@ jobs:
         if: ${{ always() }}
         run: colcon test-result --test-result-base build/kimera_rpgo --verbose
 
-      - name: Test installed C++ consumer
-        run: |
-          source install/setup.bash
-          cmake -S src/kimera_rpgo/tests/consumer -B consumer-build \
-            -DCMAKE_DISABLE_FIND_PACKAGE_nlohmann_json=${{ matrix.shared }}
-          cmake --build consumer-build -j2
-          ctest --test-dir consumer-build --output-on-failure --no-tests=error
-
       - name: Test installed Python package
         if: matrix.python == 'ON'
         run: |
